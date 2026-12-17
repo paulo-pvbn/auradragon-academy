@@ -1,0 +1,395 @@
+(function () {
+  'use strict';
+  const U = window.ArenaUtil;
+  const CAPS = window.CAPITULOS || [];
+  const KEY = 'arena-ki-v1';
+  const META_MIN = 30;          // meta diária em minutos
+  const ROUND = 5;              // questões por rodada
+  const IDLE_S = 120;           // pausa o relógio após 2 min parado
+  const NIVEIS = [
+    { xp: 0, nome: 'Aprendiz do Ki', emoji: '🌱' },
+    { xp: 100, nome: 'Guerreiro', emoji: '🥋' },
+    { xp: 300, nome: 'Guerreiro de Elite', emoji: '⚡' },
+    { xp: 600, nome: 'Aura Dourada', emoji: '✨' },
+    { xp: 1000, nome: 'Aura Azul', emoji: '🔷' },
+    { xp: 1600, nome: 'Lendário', emoji: '🔥' },
+    { xp: 2500, nome: 'Craque Supremo', emoji: '🏆' }
+  ];
+  const GOL = ['GOOOL! ⚽', 'Golaço! 🎯', 'Na rede! 🥅', 'Poder subindo! ⚡', 'Que chute! 🔥'];
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const app = $('#app');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const dia = (d) => (d || new Date()).toLocaleDateString('sv-SE');
+  const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+  /* ---------- Estado salvo no aparelho (localStorage) ---------- */
+  function padrao() { return { xp: 0, daily: {}, caps: {}, settings: { sound: false, calm: false } }; }
+  function carregar() {
+    try {
+      const r = localStorage.getItem(KEY);
+      if (r) {
+        const o = JSON.parse(r);
+        const p = padrao();
+        return Object.assign(p, o, { settings: Object.assign(p.settings, o.settings || {}) });
+      }
+    } catch (e) { /* sem storage */ }
+    return padrao();
+  }
+  let S = carregar();
+  function salvar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignora */ } }
+  const dayRec = (k) => { k = k || dia(); return (S.daily[k] = S.daily[k] || { sec: 0, ok: 0, ans: 0 }); };
+  const capRec = (id) => (S.caps[id] = S.caps[id] || { ok: 0, ans: 0, rounds: 0, best: 0 });
+
+  function nivelIdx(xp) { let i = 0; NIVEIS.forEach((n, k) => { if (xp >= n.xp) i = k; }); return i; }
+  function diasSeguidos() {
+    let n = 0; const d = new Date();
+    for (let i = 0; i < 400; i++) {
+      const r = S.daily[dia(d)];
+      if (r && r.sec >= 600) n++; else if (i > 0) break;
+      d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+  function estrelas(c) {
+    const r = capRec(c.id); if (r.ans < 5) return 0;
+    const p = r.ok / r.ans; return p >= 0.9 ? 3 : p >= 0.75 ? 2 : p >= 0.5 ? 1 : 0;
+  }
+
+  /* ---------- Som e modo calmo ---------- */
+  function bip(freqs, dur) {
+    if (!S.settings.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ctx = bip.ctx || (bip.ctx = new AC()); let t = ctx.currentTime;
+      freqs.forEach((f) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur); t += dur * 0.8;
+      });
+    } catch (e) { /* ignora */ }
+  }
+  function aplicarCalmo() { document.body.classList.toggle('calm', !!S.settings.calm); }
+
+  /* ---------- Barra superior ---------- */
+  function topo(flash) {
+    const i = nivelIdx(S.xp), n = NIVEIS[i], prox = NIVEIS[i + 1];
+    const pct = prox ? Math.round(((S.xp - n.xp) / (prox.xp - n.xp)) * 100) : 100;
+    $('#topbar').innerHTML =
+      '<div class="lvl' + (flash ? ' levelup' : '') + '"><span class="emo">' + n.emoji + '</span><div class="txt"><b>' + esc(n.nome) + ' · ' + S.xp + ' XP</b>' +
+      '<div class="xpbar" title="Progresso para o próximo nível"><i style="width:' + pct + '%"></i></div></div></div>' +
+      '<span class="pill" title="Dias seguidos com 10+ minutos">🔥 ' + diasSeguidos() + ' dia(s)</span>';
+  }
+
+  /* ---------- Telas ---------- */
+  let sess = null, timer = null, lastAct = Date.now();
+
+  function pararRelogio() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function home() {
+    pararRelogio(); sess = null;
+    const r = dayRec(), min = Math.floor(r.sec / 60), pct = Math.min(100, Math.round(r.sec / (META_MIN * 60) * 100));
+    topo();
+    app.innerHTML =
+      '<section class="card hero"><div class="ring' + (pct >= 100 ? ' full' : '') + '" style="--p:' + pct + '"><div><b>' + min + '</b><small>de ' + META_MIN + ' min</small></div></div>' +
+      '<div><h1>Missão de hoje</h1><p>' + (pct >= 100 ? 'Missão cumprida! 🏆 Você já pode descansar — ou jogar mais uma rodada.' : 'Treine até ' + META_MIN + ' minutos para liberar seu poder máximo.') + '</p>' +
+      '<button class="btn big" id="go">⚽ Entrar em campo</button></div></section>' +
+      '<p class="foot"><button class="link" id="pais">Área dos pais</button> · ' +
+      '<button class="link" id="som">Som: ' + (S.settings.sound ? 'ligado' : 'desligado') + '</button> · ' +
+      '<button class="link" id="calmo">Modo calmo: ' + (S.settings.calm ? 'ligado' : 'desligado') + '</button></p>';
+    $('#go').onclick = campeonatos;
+    $('#pais').onclick = pais;
+    $('#som').onclick = () => { S.settings.sound = !S.settings.sound; salvar(); bip([660, 880], 0.12); home(); };
+    $('#calmo').onclick = () => { S.settings.calm = !S.settings.calm; salvar(); aplicarCalmo(); home(); };
+  }
+
+  function campeonatos() {
+    topo();
+    let h = '<button class="link" id="voltar">← Início</button><h1>Escolha o campeonato</h1><p class="muted">Cada campeonato é um capítulo do livro.</p><div class="grid">';
+    if (!CAPS.length) h += '<div class="card">Nenhum capítulo cadastrado ainda.</div>';
+    CAPS.forEach((c, i) => {
+      const r = capRec(c.id), pct = r.ans ? Math.round(r.ok / r.ans * 100) : 0, st = estrelas(c);
+      h += '<button class="cap" data-i="' + i + '"><span class="emo">' + c.emoji + '</span><span class="meta"><b>' + esc(c.titulo) + '</b>' +
+        '<small>' + esc(c.tema) + ' · ' + esc(c.livro) + '</small><div class="mini"><i style="width:' + pct + '%"></i></div></span>' +
+        '<span class="stars">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span></button>';
+    });
+    app.innerHTML = h + '</div>';
+    $('#voltar').onclick = home;
+    app.querySelectorAll('.cap').forEach((b) => { b.onclick = () => revisao(CAPS[+b.dataset.i]); });
+  }
+
+  function revisao(c) {
+    topo();
+    app.innerHTML = '<button class="link" id="voltar">← Campeonatos</button><h1>' + c.emoji + ' ' + esc(c.titulo) + '</h1>' +
+      '<p class="muted">Aquecimento de 30 segundos. Leia e entre em campo!</p>' +
+      (c.resumo || []).map((t) => '<div class="rev">' + rich(t) + '</div>').join('') +
+      '<div class="row center" style="margin-top:18px"><button class="btn big green" id="ini">▶ Começar treino de ' + META_MIN + ' min</button></div>';
+    $('#voltar').onclick = campeonatos;
+    $('#ini').onclick = () => iniciar(c);
+  }
+
+  /* ---------- Sessão de treino ---------- */
+  function iniciar(c) {
+    sess = { cap: c, left: META_MIN * 60, paused: false, onBreak: false, timeUp: false, round: 1, n: 0, rDots: [], rOk: 0, rXp: 0,
+      sOk: 0, sAns: 0, sXp: 0, secs: 0, combo: 0, seen: new Set(), q: null, tries: 0, locked: false, lastGen: -1, nivel0: nivelIdx(S.xp) };
+    lastAct = Date.now();
+    proxima();
+    pararRelogio(); timer = setInterval(tick, 1000);
+  }
+
+  function sortear() {
+    const c = sess.cap, fixas = c.questoes || [], gens = c.geradores || [];
+    const novas = fixas.filter((q) => !sess.seen.has(q.id));
+    let q;
+    if (novas.length && (!gens.length || Math.random() < 0.4)) {
+      q = Object.assign({}, U.pick(novas));
+    } else if (gens.length) {
+      let gi = U.ri(0, gens.length - 1);
+      if (gens.length > 1 && gi === sess.lastGen) gi = (gi + 1) % gens.length;
+      sess.lastGen = gi;
+      q = gens[gi](U); q.id = 'g' + Math.random().toString(36).slice(2, 9);
+    } else {
+      sess.seen.clear(); q = Object.assign({}, U.pick(fixas));
+    }
+    sess.seen.add(q.id);
+    return q;
+  }
+
+  function proxima() {
+    sess.q = sortear(); sess.tries = 0; sess.locked = false; sess.erroIdx = [];
+    desenharQuestao();
+  }
+
+  function pontinhos() {
+    let h = '';
+    for (let i = 0; i < ROUND; i++) {
+      const d = sess.rDots[i];
+      h += '<span class="' + (d === 1 ? 'ok' : d === 0 ? 'bad' : i === sess.rDots.length ? 'now' : '') + '">' + (d === 1 ? '⚽' : d === 0 ? '·' : i + 1) + '</span>';
+    }
+    return '<div class="dots" aria-label="Progresso da rodada">' + h + '</div>';
+  }
+
+  function desenharQuestao() {
+    const q = sess.q;
+    let corpo = '';
+    if (q.tipo === 'multipla') {
+      corpo = '<div class="opts">' + q.opcoes.map((o, i) => '<button class="opt" data-i="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + rich(o) + '</span></button>').join('') + '</div>';
+    } else {
+      corpo = '<div class="numrow"><button class="btn alt" id="pm" title="Trocar sinal (+/−)">±</button><input id="resp" type="text" inputmode="text" autocomplete="off" placeholder="sua resposta" aria-label="Resposta">' +
+        '<button class="btn" id="chute">⚽ Chutar!</button></div>';
+    }
+    app.innerHTML =
+      '<div class="hud"><span class="chip" id="clock">⏱ ' + mmss(sess.left) + '</span>' + pontinhos() +
+      '<span><button class="btn alt" id="pausa" style="padding:6px 12px">⏸</button> <button class="btn alt" id="fim" style="padding:6px 12px">🏁</button></span></div>' +
+      '<div id="ban">' + (sess.timeUp ? '<div class="banner">⏱ Tempo de hoje completo! Termine esta e feche com chave de ouro.</div>' : '') + '</div>' +
+      '<section class="card"><p class="pg">Rodada ' + sess.round + (q.pagina ? ' · livro p. ' + esc(q.pagina) : '') + '</p>' +
+      '<p class="enun">' + rich(q.enunciado) + '</p>' + corpo + '<div id="fb" aria-live="polite"></div></section>';
+    $('#pausa').onclick = () => pausar(false);
+    $('#fim').onclick = () => { if (confirm('Encerrar o treino por agora? O progresso fica salvo.')) fim(); };
+    if (q.tipo === 'multipla') {
+      app.querySelectorAll('.opt').forEach((b) => { b.onclick = () => responder(+b.dataset.i); });
+    } else {
+      const inp = $('#resp');
+      $('#pm').onclick = () => { const v = inp.value.trim(); inp.value = v.startsWith('-') || v.startsWith('−') ? v.slice(1) : '-' + v; inp.focus(); };
+      $('#chute').onclick = () => responder(inp.value);
+      inp.onkeydown = (e) => { if (e.key === 'Enter') responder(inp.value); };
+      inp.focus();
+    }
+  }
+
+  function numero(s) {
+    s = String(s).trim().replace(/\s/g, '').replace('−', '-').replace(',', '.');
+    return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
+  }
+
+  function responder(entrada) {
+    if (!sess || sess.locked || sess.paused) return;
+    const q = sess.q;
+    let certa;
+    if (q.tipo === 'multipla') certa = entrada === q.resposta;
+    else {
+      const v = numero(entrada);
+      if (v === null) { $('#fb').innerHTML = '<div class="fb hint">Digite só o número (use o botão ± para o sinal de menos).</div>'; return; }
+      certa = Math.abs(v - q.resposta) < 1e-9;
+    }
+    const fb = $('#fb');
+    if (certa) {
+      const primeira = sess.tries === 0;
+      const ganho = (primeira ? 10 : 5);
+      sess.combo++;
+      let bonus = 0; if (sess.combo > 0 && sess.combo % 5 === 0) bonus = 5;
+      resolver(primeira, ganho + bonus);
+      bip([523, 659, 784], 0.12);
+      if (q.tipo === 'multipla') marcar(entrada, true);
+      fb.innerHTML = '<div class="fb ok pop"><h3>' + U.pick(GOL) + '</h3><p>+' + (ganho + bonus) + ' XP' + (bonus ? ' · combo de 5! 🔥' : '') + (primeira ? '' : ' (acertou na 2ª tentativa)') + '</p>' +
+        (q.explicacao ? '<p>' + rich(q.explicacao) + '</p>' : '') + botaoProxima() + '</div>';
+    } else if (sess.tries === 0) {
+      sess.tries = 1; sess.combo = 0; bip([300], 0.15);
+      if (q.tipo === 'multipla') { marcar(entrada, false); sess.erroIdx.push(entrada); }
+      fb.innerHTML = '<div class="fb hint pop"><h3>Quase! Tente de novo 💪</h3><p>💡 ' + rich(q.dica || 'Releia o enunciado com calma.') + '</p></div>';
+      if (q.tipo === 'numero') { const i = $('#resp'); i.select(); i.focus(); }
+    } else {
+      sess.combo = 0; bip([260], 0.2);
+      resolver(false, 0);
+      const mostra = q.tipo === 'multipla' ? q.opcoes[q.resposta] : U.fmt(q.resposta);
+      if (q.tipo === 'multipla') { marcar(q.resposta, true); }
+      fb.innerHTML = '<div class="fb bad pop"><h3>Essa passou, mas você aprende com ela 💜</h3><p>Resposta: <b>' + rich(mostra) + '</b></p>' +
+        (q.explicacao ? '<p>' + rich(q.explicacao) + '</p>' : '') + botaoProxima() + '</div>';
+    }
+    const bt = $('#prox'); if (bt) { bt.onclick = avancar; bt.focus(); }
+  }
+
+  function marcar(i, ok) {
+    const b = app.querySelector('.opt[data-i="' + i + '"]');
+    if (b) b.classList.add(ok ? 'certa' : 'errada');
+    if (ok) app.querySelectorAll('.opt').forEach((x) => { x.disabled = true; });
+    else if (b) b.disabled = true;
+  }
+
+  function botaoProxima() {
+    const ultima = (sess.n % ROUND === 0);
+    return '<div class="row center" style="margin-top:8px"><button class="btn green" id="prox">' + (ultima ? '🏁 Ver o placar' : 'Próxima ▶') + '</button></div>';
+  }
+
+  function resolver(primeiraTentativa, xp) {
+    sess.locked = true; sess.n++; sess.sAns++;
+    const ok = primeiraTentativa;
+    if (ok) { sess.sOk++; sess.rOk++; }
+    sess.rDots.push(ok ? 1 : 0);
+    const antes = nivelIdx(S.xp);
+    S.xp += xp; sess.sXp += xp; sess.rXp += xp;
+    const cr = capRec(sess.cap.id); cr.ans++; if (ok) cr.ok++;
+    const dr = dayRec(); dr.ans++; if (ok) dr.ok++;
+    salvar();
+    topo(nivelIdx(S.xp) > antes);
+  }
+
+  function avancar() {
+    if (sess.n % ROUND === 0) { placar(); return; }
+    if (sess.timeUp) { fim(); return; }
+    proxima();
+  }
+
+  /* ---------- Fim de rodada, pausa e fim ---------- */
+  function placar() {
+    sess.onBreak = true;
+    const cr = capRec(sess.cap.id); cr.rounds++; cr.best = Math.max(cr.best, sess.rOk); salvar();
+    const campeao = sess.rOk === ROUND;
+    const subiu = nivelIdx(S.xp) > sess.nivel0;
+    app.innerHTML =
+      '<section class="card" style="text-align:center"><div class="big-emoji">' + (campeao ? '🏆' : sess.rOk >= 3 ? '⚽' : '💪') + '</div>' +
+      '<h1>Fim da rodada ' + sess.round + '</h1><p style="font-size:1.4rem"><b>' + sess.rOk + ' de ' + ROUND + '</b> de primeira · +' + sess.rXp + ' XP</p>' +
+      (campeao ? '<p>Rodada perfeita! Poder máximo! ⚡</p>' : '<p>Cada erro é um treino de pontaria. Bora!</p>') +
+      (subiu ? '<p class="banner">⚡ Você subiu de nível: ' + esc(NIVEIS[nivelIdx(S.xp)].emoji + ' ' + NIVEIS[nivelIdx(S.xp)].nome) + '!</p>' : '') +
+      '<p class="muted">Tempo restante hoje: ' + mmss(sess.left) + '</p>' +
+      '<div id="pausaBox"><p>🧘 Antes da próxima: beba água e faça 10 polichinelos.</p></div>' +
+      '<div class="row center">' +
+      (sess.timeUp ? '<button class="btn big green" id="fim2">🏁 Encerrar por hoje</button><button class="btn alt" id="mais">+ mais uma rodada</button>'
+        : '<button class="btn big green" id="seg">▶ Próxima rodada</button><button class="btn alt" id="br">🧘 Pausa de 1 min</button><button class="btn alt" id="fim2">🏁 Encerrar</button>') +
+      '</div></section>';
+    const seg = $('#seg'); if (seg) seg.onclick = novaRodada;
+    const mais = $('#mais'); if (mais) mais.onclick = () => { sess.timeUp = false; sess.left = ROUND * 60; novaRodada(); };
+    $('#fim2').onclick = fim;
+    const br = $('#br'); if (br) br.onclick = () => {
+      let t = 60; const box = $('#pausaBox'); br.disabled = true;
+      const iv = setInterval(() => {
+        t--; if (!box || !document.body.contains(box)) { clearInterval(iv); return; }
+        box.innerHTML = t > 0 ? '<p class="big-emoji">🧘</p><p style="font-size:1.6rem"><b>' + t + 's</b></p><p>Respire fundo e mexa o corpo.</p>' : '<p>⚡ Pausa completa! Pode seguir.</p>';
+        if (t <= 0) clearInterval(iv);
+      }, 1000);
+    };
+  }
+
+  function novaRodada() {
+    sess.onBreak = false; sess.round++; sess.rDots = []; sess.rOk = 0; sess.rXp = 0;
+    lastAct = Date.now(); proxima();
+  }
+
+  function fim() {
+    pararRelogio();
+    const s = sess; sess = null; salvar();
+    topo();
+    const min = s ? Math.round(s.secs / 60) : 0;
+    const pct = s && s.sAns ? Math.round(s.sOk / s.sAns * 100) : 0;
+    app.innerHTML =
+      '<section class="card" style="text-align:center"><div class="big-emoji">' + (pct >= 80 ? '🏆' : '🌟') + '</div><h1>Treino concluído!</h1>' +
+      (s ? '<p style="font-size:1.2rem">⏱ ' + min + ' min · ⚽ ' + s.sOk + '/' + s.sAns + ' de primeira (' + pct + '%) · ⚡ +' + s.sXp + ' XP</p>' : '') +
+      '<p>Amanhã tem mais. Cérebro treinado todo dia fica mais forte. 💪</p><button class="btn big" id="h">Voltar ao início</button></section>';
+    $('#h').onclick = home;
+  }
+
+  /* ---------- Relógio, pausa e inatividade ---------- */
+  function tick() {
+    if (!sess || sess.paused || sess.onBreak) return;
+    if (Date.now() - lastAct > IDLE_S * 1000) { pausar(true); return; }
+    sess.left = Math.max(0, sess.left - 1); sess.secs++; dayRec().sec++;
+    if (sess.secs % 15 === 0) salvar();
+    const c = $('#clock'); if (c) c.textContent = '⏱ ' + mmss(sess.left);
+    if (sess.left === 0 && !sess.timeUp) {
+      sess.timeUp = true;
+      const b = $('#ban'); if (b) b.innerHTML = '<div class="banner">⏱ Tempo de hoje completo! Termine esta e feche com chave de ouro.</div>';
+    }
+  }
+
+  function pausar(auto) {
+    if (!sess || sess.paused) return;
+    sess.paused = true; salvar();
+    const o = document.createElement('div'); o.className = 'overlay'; o.id = 'ov';
+    o.innerHTML = '<div class="box"><div class="big-emoji">⏸</div><h1>' + (auto ? 'Você ainda está aí?' : 'Pausado') + '</h1><p>' +
+      (auto ? 'O relógio parou porque ficou um tempo sem mexer.' : 'O relógio está parado.') + '</p><button class="btn big" id="cont">▶ Continuar</button></div>';
+    document.body.appendChild(o);
+    $('#cont').onclick = () => { o.remove(); sess.paused = false; lastAct = Date.now(); const i = $('#resp'); if (i) i.focus(); };
+    $('#cont').focus();
+  }
+
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.hidden && sess && !sess.onBreak) pausar(false); });
+  document.addEventListener('keydown', (e) => {
+    if (!sess || sess.paused) return;
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (sess.q && sess.q.tipo === 'multipla' && !sess.locked && /^[1-4]$/.test(e.key)) {
+      const b = app.querySelector('.opt[data-i="' + (+e.key - 1) + '"]'); if (b && !b.disabled) b.click();
+    } else if (e.key === 'Enter' && sess.locked) { const p = $('#prox'); if (p) p.click(); }
+  });
+
+  /* ---------- Área dos pais ---------- */
+  function pais() {
+    topo();
+    const hoje = dayRec();
+    let barras = '';
+    const d = new Date(); d.setDate(d.getDate() - 6);
+    const dias = [];
+    for (let i = 0; i < 7; i++) { dias.push({ k: dia(d), lab: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') }); d.setDate(d.getDate() + 1); }
+    const maxSec = Math.max(META_MIN * 60, ...dias.map((x) => (S.daily[x.k] || { sec: 0 }).sec));
+    dias.forEach((x) => {
+      const sec = (S.daily[x.k] || { sec: 0 }).sec;
+      barras += '<div><i style="height:' + Math.round(sec / maxSec * 90) + 'px" title="' + Math.round(sec / 60) + ' min"></i>' + esc(x.lab) + '<br>' + Math.round(sec / 60) + '′</div>';
+    });
+    const linhas = CAPS.map((c) => {
+      const r = capRec(c.id);
+      return '<tr><td>' + c.emoji + ' ' + esc(c.titulo) + '</td><td>' + r.ans + '</td><td>' + (r.ans ? Math.round(r.ok / r.ans * 100) + '%' : '—') + '</td><td>' + r.rounds + '</td></tr>';
+    }).join('');
+    app.innerHTML =
+      '<button class="link" id="voltar">← Início</button><h1>Área dos pais</h1>' +
+      '<div class="card"><h2>Hoje</h2><p>' + Math.round(hoje.sec / 60) + ' min de treino · ' + hoje.ok + ' acertos de primeira em ' + hoje.ans + ' questões.</p>' +
+      '<h2>Últimos 7 dias (minutos)</h2><div class="bars">' + barras + '</div>' +
+      '<p class="muted">Um dia vale para a sequência 🔥 com 10 min ou mais.</p></div>' +
+      '<div class="card"><h2>Por capítulo</h2><table><tr><th>Capítulo</th><th>Questões</th><th>Acerto 1ª</th><th>Rodadas</th></tr>' + linhas + '</table>' +
+      '<p class="muted">Capítulos com acerto abaixo de 75% merecem mais uma rodada.</p></div>' +
+      '<div class="card"><h2>Dados</h2><p class="muted">O progresso fica só neste aparelho e navegador (nada é enviado para a internet). Para levar para outro aparelho:</p>' +
+      '<div class="row"><button class="btn alt" id="exp">Gerar código</button><button class="btn alt" id="imp">Importar código</button><button class="btn alt" id="zero">Zerar tudo</button></div>' +
+      '<textarea id="cod" placeholder="O código aparece aqui. Para importar, cole e toque em Importar código."></textarea></div>';
+    $('#voltar').onclick = home;
+    $('#exp').onclick = () => { $('#cod').value = JSON.stringify(S); };
+    $('#imp').onclick = () => {
+      try { const o = JSON.parse($('#cod').value); if (typeof o.xp !== 'number') throw 0; S = Object.assign(padrao(), o); salvar(); aplicarCalmo(); pais(); alert('Progresso importado!'); }
+      catch (e) { alert('Código inválido.'); }
+    };
+    $('#zero').onclick = () => { if (confirm('Apagar todo o progresso deste aparelho?')) { S = padrao(); salvar(); aplicarCalmo(); home(); } };
+  }
+
+  aplicarCalmo();
+  home();
+})();

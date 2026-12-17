@@ -1,0 +1,31 @@
+# Arena Ki — Matemática 7º ano
+
+Site de treino diário (30 min) com tema de anime/futebol. HTML, CSS e JS puros, sem instalação. Funciona no GitHub Pages.
+
+## Como a criança usa
+1. Chega da escola, abre o site e escolhe o capítulo do dia.
+2. Lê o aquecimento (30 s) e começa o treino.
+3. Rodadas de 5 questões, uma por vez, com dica na primeira errada.
+4. Ao fim de cada rodada: placar, pausa opcional de 1 min, próxima rodada.
+5. Aos 30 min o site sugere encerrar.
+
+Pensado para TDAH: uma coisa por tela, feedback imediato, erro sem punição, pausa automática se ficar parado, modo calmo (sem animações) e som desligado por padrão.
+
+## Como adicionar um capítulo do livro
+1. Copie `conteudo/cap01-inteiros.js` para `conteudo/cap03-nome.js`.
+2. Troque `id`, `titulo`, `emoji`, `tema`, `livro` (páginas) e `habilidades` (códigos da BNCC).
+3. Preencha `resumo` (3 a 5 frases curtas) e `questoes` (fixas, com `pagina` se quiser).
+4. Opcional: `geradores` criam questões novas sem fim (veja os exemplos).
+5. Inclua uma linha `<script src="conteudo/cap03-nome.js"></script>` no `index.html`, antes de `js/app.js`.
+
+Tipos de questão: `multipla` (opcoes + índice da resposta) e `numero` (resposta numérica).
+
+## Publicar no GitHub Pages
+Repositório → Settings → Pages → Source: "Deploy from a branch" → branch `main`, pasta `/ (root)` → Save.
+O endereço fica `https://SEU-USUARIO.github.io/NOME-DO-REPO/`.
+
+## Atenção com direitos autorais
+O GitHub Pages é público. Não publique páginas escaneadas nem textos/exercícios copiados do livro didático. Use as páginas só para guiar o conteúdo, escreva questões próprias e indique apenas o número da página.
+
+## Privacidade
+O progresso fica só no navegador do aparelho (localStorage). Nada é enviado a servidor. A "Área dos pais" permite exportar e importar o progresso.
