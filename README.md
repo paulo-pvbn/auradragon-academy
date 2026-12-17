@@ -1,6 +1,6 @@
-# Arena Ki — Matemática 7º ano
+# Aura Dragon Academy — Matemática 7º ano
 
-Site de treino diário (30 min) com tema de anime/futebol. HTML, CSS e JS puros, sem instalação. Funciona no GitHub Pages.
+Site de treino diário (30 min) em formato de batalha: guerreiro com aura, formas, monstros e chute especial. HTML, CSS e JS puros, sem instalação. Funciona no GitHub Pages.
 
 ## Como a criança usa
 1. Chega da escola, abre o site e escolhe o capítulo do dia.

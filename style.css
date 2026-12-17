@@ -116,3 +116,87 @@ textarea{width:100%; min-height:90px; background:#0a1330; color:var(--ink); bord
 body.calm *{animation:none !important; transition:none !important}
 @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important}}
 @media (max-width:480px){html{font-size:17px}.hero{justify-content:center;text-align:center}}
+
+/* ===== Batalha, personagens e animações ===== */
+#topbar .emo.mini{display:inline-flex;width:40px;height:40px;overflow:hidden;border-radius:50%;background:#0a1330;border:2px solid var(--gold);align-items:flex-end;justify-content:center}
+#topbar .emo.mini svg{margin-bottom:-2px}
+#topbar .emo.mini .aura{display:none}
+.hsvg{display:block;overflow:visible}
+.homehero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
+.hv{display:flex;justify-content:center}
+.prev{display:flex;justify-content:center;margin:8px 0}
+input.txt{width:100%;max-width:320px;font:inherit;font-size:1.2rem;text-align:center;color:var(--ink);background:#0a1330;border:3px solid #2a3f78;border-radius:14px;padding:10px}
+input.txt:focus{outline:none;border-color:var(--gold)}
+.sw{width:54px;height:54px;border-radius:50%;border:4px solid #0a1330;cursor:pointer}
+.sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.form{background:var(--card);border:2px solid #2a3f78;border-radius:var(--radius);padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.form.now{border-color:var(--gold)}
+.form.locked svg{filter:brightness(0);opacity:.35}
+.form small{color:var(--muted)}
+.transf{text-align:center;border-color:var(--gold);animation:aura 1.2s ease-in-out 3}
+
+.stage{position:relative;border-radius:var(--radius);overflow:hidden;border:2px solid #223566;margin:10px 0;background:#0a1330}
+.sbars{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:rgba(5,10,25,.7)}
+.sb{flex:1;min-width:0}.sb.right{text-align:right}
+.sb b{display:block;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb small{font-size:.72rem;color:var(--muted)}
+.bar{height:12px;background:#0a1330;border:1px solid #2a3f78;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.bar.ki>i{background:linear-gradient(90deg,#38b6ff,#9be7ff)}
+.bar.ki.full{box-shadow:0 0 10px 2px #9be7ff;animation:aura 1s ease-in-out infinite}
+.bar.hp>i{background:linear-gradient(90deg,#ff5d6c,#ffb347)}
+.scene{display:block;width:100%;height:auto}
+.fxl{position:absolute;inset:0;pointer-events:none}
+.dmg{position:absolute;top:34%;font-weight:900;font-size:1.7rem;text-shadow:0 2px 0 #000,0 0 8px #000;animation:rise 1.1s ease-out forwards}
+@keyframes rise{0%{transform:translateY(10px) scale(.6);opacity:0}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{transform:translateY(-46px) scale(1);opacity:0}}
+
+/* aura e idle */
+.hero .aura{opacity:.5;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.9);transition:opacity .4s,transform .4s}
+.hero.c2 .aura{opacity:.8;transform:scale(1.05)}
+.hero.c4 .aura,.hero.charged .aura{opacity:1;transform:scale(1.22)}
+.hero .glow{filter:blur(9px);opacity:.4}
+.hero.charged .glow{opacity:.85}
+.fl{opacity:.55;transform-box:fill-box;transform-origin:50% 100%;animation:flick .55s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scaleY(.86) scaleX(1.05)}to{transform:scaleY(1.12) scaleX(.92)}}
+.bolt{animation:blink .5s steps(2) infinite}.bolt.b2{animation-delay:.25s}
+@keyframes blink{0%{opacity:1}50%{opacity:.1}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+.bob2{animation:bob 1.9s ease-in-out infinite reverse}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.hero .arm{transform-box:fill-box;transform-origin:0% 0%}
+
+/* ataques */
+.hero.atk{animation:lunge1 .45s ease-out}
+@keyframes lunge1{0%{transform:translateX(0)}35%{transform:translateX(26px)}100%{transform:translateX(0)}}
+.hero.atk .arm{animation:armfwd .45s ease-out}
+@keyframes armfwd{0%{transform:rotate(0)}35%{transform:rotate(-80deg)}100%{transform:rotate(0)}}
+.hero.hurtH{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.enemy.hurt{animation:hurt .5s}
+@keyframes hurt{0%{filter:brightness(1)}20%{filter:brightness(3);transform:translateX(10px)}50%{filter:brightness(1.8);transform:translateX(-6px)}100%{filter:brightness(1);transform:translateX(0)}}
+.enemy.lunge{animation:lungeE .5s ease-in-out}
+@keyframes lungeE{0%{transform:translateX(0)}45%{transform:translateX(-120px)}100%{transform:translateX(0)}}
+.enemy.dodge{animation:dodge .5s ease-out}
+@keyframes dodge{0%{transform:translateY(0)}40%{transform:translateY(-34px)}100%{transform:translateY(0)}}
+.enemy.dead{animation:dead .8s ease-in forwards;opacity:0}
+@keyframes dead{0%{opacity:1;transform:scale(1)}60%{opacity:.8;transform:scale(1.15) rotate(8deg)}100%{opacity:0;transform:scale(.2) rotate(40deg)}}
+
+.proj{opacity:0;transform-box:fill-box}
+.pglow{filter:blur(4px)}
+.proj.go{animation:fly .45s ease-in forwards}
+.proj.goPast{animation:flyPast .8s linear forwards}
+.proj.goS{animation:flyS .7s ease-in forwards}
+@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.3)}12%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:1;transform:translate(166px,-10px) scale(1.1)}}
+@keyframes flyPast{0%{opacity:0;transform:translate(0,0) scale(.3)}12%{opacity:1;transform:translate(0,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(300px,-30px)}}
+@keyframes flyS{0%{opacity:0;transform:translate(0,0) scale(.3)}12%{opacity:1;transform:translate(0,0) scale(1.3)}100%{opacity:1;transform:translate(166px,-10px) scale(1.7)}}
+.proj .spin{transform-box:fill-box;transform-origin:50% 50%;animation:spin .35s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.boom{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.boom.boomgo{animation:boom .45s ease-out}
+.boom.bigboom{animation:bigboom .7s ease-out}
+@keyframes boom{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(3.2)}}
+@keyframes bigboom{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(6)}}
+
+body.calm .enemy.dead{opacity:0}
+@media (prefers-reduced-motion:reduce){.enemy.dead{opacity:0}}
