@@ -6,7 +6,7 @@
     { xp: 0,    nome: 'Aprendiz do Ki',     emoji: '🌱', aura: '#dfefff', hair: '#2b2b3b', n: 3 },
     { xp: 60,   nome: 'Guerreiro',          emoji: '🥋', aura: '#8fd3ff', hair: '#2b2b3b', n: 4 },
     { xp: 180,  nome: 'Guerreiro de Elite', emoji: '⚡', aura: '#5cff9d', hair: '#26343f', n: 5 },
-    { xp: 400,  nome: 'Aura Dourada',       emoji: '✨', aura: '#ffd23d', hair: '#ffd23d', n: 6, big: true },
+    { xp: 400,  nome: 'Aura Dourada',       emoji: '✨', aura: '#ffd23d', hair: '#ff9a1f', n: 6, big: true },
     { xp: 700,  nome: 'Aura Azul',          emoji: '🔷', aura: '#38b6ff', hair: '#38b6ff', n: 7, big: true },
     { xp: 1100, nome: 'Lendário',           emoji: '🔥', aura: '#ff5a2a', hair: '#ff3b2a', n: 8, big: true, bolt: true },
     { xp: 1700, nome: 'Craque Supremo',     emoji: '🏆', aura: '#c07bff', hair: '#f3eaff', n: 9, big: true, bolt: true }

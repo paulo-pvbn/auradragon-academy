@@ -84,7 +84,7 @@
       '<p class="muted">Cor da camisa:</p><div class="row center" id="sws">' +
       Object.keys(P.CORES).map((c) => '<button class="sw" data-c="' + c + '" style="background:' + P.CORES[c] + '" aria-label="' + c + '"></button>').join('') +
       '</div><p><button class="btn big green" id="ok">⚡ Começar aventura</button></p></section>';
-    const prev = () => { $('#prev').innerHTML = P.heroSVG(3, cor, 170, 'c2'); app.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.c === cor)); };
+    const prev = () => { $('#prev').innerHTML = P.heroSVG(1, cor, 170, 'c2'); app.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.c === cor)); };
     app.querySelectorAll('.sw').forEach((b) => { b.onclick = () => { cor = b.dataset.c; prev(); }; });
     prev();
     $('#ok').onclick = () => {
@@ -241,7 +241,10 @@
       const inp = $('#resp');
       $('#pm').onclick = () => { const v = inp.value.trim(); inp.value = v.startsWith('-') || v.startsWith('−') ? v.slice(1) : '-' + v; inp.focus(); };
       $('#chute').onclick = () => responder(inp.value);
-      inp.onkeydown = (e) => { if (e.key === 'Enter') responder(inp.value); };
+      inp.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        if (sess.locked) { const p = $('#prox'); if (p) p.click(); } else responder(inp.value);
+      };
       inp.focus();
     }
   }
@@ -333,7 +336,8 @@
         (q.explicacao ? '<p>' + rich(q.explicacao) + '</p>' : '') + botaoProxima() + '</div>';
       fx('miss', 0); atualizarBarrasKi();
     }
-    const bt = $('#prox'); if (bt) { bt.onclick = avancar; bt.focus(); }
+    // O foco só vai para "Próxima" depois de um instante: assim o mesmo Enter que enviou a resposta não aciona o botão.
+    const bt = $('#prox'); if (bt) { bt.onclick = avancar; setTimeout(() => { if (bt.isConnected) bt.focus(); }, 450); }
   }
   function atualizarBarrasKi() { const h = $('#hero'); if (h) h.setAttribute('class', classeHeroi()); const ki = $('#kiFill'); if (ki) { ki.style.width = sess.ki + '%'; ki.parentNode.classList.toggle('full', sess.ki >= 100); } const kt = $('#kiTxt'); if (kt) kt.textContent = sess.ki >= 100 ? '⚡ KI CHEIO! Próximo acerto = Chute Meteoro!' : 'Ki ' + sess.ki + '%'; }
 
