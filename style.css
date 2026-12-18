@@ -287,3 +287,7 @@ body.calm .bau-box,body.calm .bau-box.tem,body.calm .bau-box.abrindo{animation:n
 .carta{display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.3);border-radius:14px;padding:12px;margin:12px 0}
 .carta .emo{font-size:2.4rem}.carta small{display:block;opacity:.75}.carta p{margin:4px 0 0}
 .emo-g{font-size:2.6rem;text-align:center}
+
+/* Perfis */
+.perfis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.pf{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.08)}

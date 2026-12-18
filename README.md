@@ -46,3 +46,9 @@ Capítulos de Ciências podem ter só `questoes` (mínimo 10, para o simulado). 
 - **Baú do Ki** (lootbox positiva, em `js/app.js`): ganho **só estudando** (teoria, simulado ≥ 70%, superar a melhor nota, missão de 30 min), no máximo 3 por dia.
   Todo baú traz um **Cartão de Curiosidade** (`js/cartas.js`); chances visíveis (60/32/8%), garantia de item novo a cada 5 baús, repetidos viram 💎.
   Sem dinheiro, sem contagem regressiva, sem perda.
+
+## Perfis e senha dos pais
+
+Cada criança tem um perfil (guerreiro, XP, galeria, baús). Trocar de perfil é livre (botões no topo da tela inicial).
+**Criar perfil, Área dos pais, trocar senha e apagar perfil** pedem a senha dos pais (4 a 6 números, criada na primeira vez).
+É uma trava simples, só para a criança não mexer; os dados ficam neste navegador. Esqueceu a senha? Apague o item `arena-ki-perfis` nos dados do site.

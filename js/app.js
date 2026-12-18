@@ -3,7 +3,21 @@
   const U = window.ArenaUtil, P = window.Personagens, L = window.Loja;
   const CAPS = window.CAPITULOS || [];
   const NIVEIS = P.NIVEIS, nivelIdx = P.nivelIdx;
-  const KEY = 'arena-ki-v1';
+  /* Perfis: cada criança tem o próprio guerreiro, XP, galeria e baús. O índice guarda a lista e a senha dos pais. */
+  const IDX = 'arena-ki-perfis';
+  const chaveDe = (id) => (id === 'v1' ? 'arena-ki-v1' : 'arena-ki-v1-' + id);
+  function lerIdx() {
+    try { const o = JSON.parse(localStorage.getItem(IDX)); if (o && o.ids && o.ids.length) return o; } catch (e) { /* novo */ }
+    return { ids: ['v1'], atual: 'v1', pin: null };
+  }
+  let INDEX = lerIdx();
+  if (INDEX.ids.indexOf(INDEX.atual) < 0) INDEX.atual = INDEX.ids[0];
+  function salvarIdx() { try { localStorage.setItem(IDX, JSON.stringify(INDEX)); } catch (e) { /* ignora */ } }
+  let KEY = chaveDe(INDEX.atual);
+  const hashPin = (x) => { let h = 7; const t = 'ki:' + x; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return String(h); };
+  function nomeDoPerfil(id) {
+    try { const o = JSON.parse(localStorage.getItem(chaveDe(id))); return (o && o.hero && o.hero.nome) || 'Novo guerreiro'; } catch (e) { return 'Novo guerreiro'; }
+  }
   const DISCS = [['Matemática', '🔢'], ['Ciências', '🔬']], ANOS = [5, 7];
   const META_MIN = 30, ROUND = 5, IDLE_S = 120, SIM_N = 10, SIM_BONUS = 70, BAU_DIA = 3;
   const GOL = ['GOOOL! ⚽', 'Golaço! 🎯', 'Na rede! 🥅', 'Que chute! 🔥', 'Poder subindo! ⚡'];
@@ -129,7 +143,9 @@
     const r = dayRec(), min = Math.floor(r.sec / 60), pct = Math.min(100, Math.round(r.sec / (META_MIN * 60) * 100));
     const i = nivelIdx(S.xp), n = NIVEIS[i], prox = NIVEIS[i + 1];
     topo();
-    app.innerHTML =
+    pinLiberado = false;
+    const barra = '<div class="perfis">' + INDEX.ids.map((id) => '<button class="tab' + (id === INDEX.atual ? ' on' : '') + '" data-perfil="' + id + '">👤 ' + esc(nomeDoPerfil(id)) + '</button>').join('') + '<button class="tab" id="addperfil" title="Novo perfil (pede a senha dos pais)">＋</button></div>';
+    app.innerHTML = barra +
       '<section class="card homehero"><button class="link ednome" id="ednome" title="Mudar o nome do guerreiro">✏️ nome</button><div class="hv">' + P.heroSVG(i, corHeroi(), 170, 'c2', auraEq()) + '</div>' +
       '<div><h1 id="nm">' + esc(S.hero.nome) + '</h1><p><b>' + esc(n.nome) + '</b> · ' + S.xp + ' XP · 🏆 ' + S.vitorias + ' vitórias</p>' +
       (prox ? '<p class="muted">Faltam <b>' + (prox.xp - S.xp) + ' XP</b> para a forma <b>' + esc(prox.nome) + '</b>!</p>' : '<p>Forma máxima alcançada! 🏆</p>') +
@@ -141,6 +157,8 @@
       '<button class="link" id="som">Som: ' + (S.settings.sound ? 'ligado' : 'desligado') + '</button> · ' +
       '<button class="link" id="calmo">Modo calmo: ' + (S.settings.calm ? 'ligado' : 'desligado') + '</button></p>';
     bindSeletor(home);
+    app.querySelectorAll('[data-perfil]').forEach((b) => { b.onclick = () => { if (b.dataset.perfil !== INDEX.atual) trocarPerfil(b.dataset.perfil); }; });
+    $('#addperfil').onclick = () => pedirPin(novoPerfil);
     $('#formas').onclick = formas; $('#bau').onclick = () => bau();
     if (r.bauAviso) { r.bauAviso = false; salvar(); }
     $('#gal').onclick = () => galeria();
@@ -815,7 +833,63 @@
   });
 
   /* ---------- Área dos pais ---------- */
-  function pais() {
+
+  /* ---------- Perfis e senha dos pais ---------- */
+  function trocarPerfil(id) {
+    if (INDEX.ids.indexOf(id) < 0) return;
+    pararRelogio(); INDEX.atual = id; salvarIdx(); KEY = chaveDe(id); S = carregar(); aplicarCalmo(); home();
+  }
+  function novoPerfil() {
+    pararRelogio();
+    const id = 'p' + Date.now().toString(36);
+    INDEX.ids.push(id); INDEX.atual = id; salvarIdx(); KEY = chaveDe(id); S = padrao(); salvar(); aplicarCalmo(); home();
+  }
+  function apagarPerfil(id) {
+    if (INDEX.ids.length < 2) return;
+    if (!confirm('Apagar o perfil de ' + nomeDoPerfil(id) + ' e todo o progresso dele? Não dá para desfazer.')) return;
+    try { localStorage.removeItem(chaveDe(id)); } catch (e) { /* ignora */ }
+    INDEX.ids = INDEX.ids.filter((x) => x !== id);
+    if (INDEX.atual === id) { INDEX.atual = INDEX.ids[0]; KEY = chaveDe(INDEX.atual); S = carregar(); aplicarCalmo(); }
+    salvarIdx(); paisConteudo();
+  }
+  const pinValido = (v) => /^\d{4,6}$/.test(v);
+  function definirPin(volta) {
+    topo();
+    app.innerHTML = '<button class="link" id="voltar">← Cancelar</button><section class="card" style="text-align:center"><div class="big-emoji">🔑</div><h1>Senha dos pais</h1>' +
+      '<p class="muted">Escolha uma senha de 4 a 6 números. Ela protege a Área dos pais e a criação de perfis. Anote em lugar seguro.</p>' +
+      '<p><input id="p1" class="txt" type="password" inputmode="numeric" maxlength="6" placeholder="Nova senha" aria-label="Nova senha"></p>' +
+      '<p><input id="p2" class="txt" type="password" inputmode="numeric" maxlength="6" placeholder="Repita a senha" aria-label="Repita a senha"></p>' +
+      '<p id="pmsg" class="muted"></p><button class="btn big green" id="psalva">Salvar senha</button></section>';
+    $('#voltar').onclick = () => (INDEX.pin ? paisConteudo() : home());
+    const ok = () => {
+      const a = $('#p1').value.trim(), b = $('#p2').value.trim();
+      if (!pinValido(a)) { $('#pmsg').textContent = 'Use de 4 a 6 números.'; return; }
+      if (a !== b) { $('#pmsg').textContent = 'As duas senhas não são iguais.'; return; }
+      INDEX.pin = hashPin(a); salvarIdx(); pinLiberado = true; volta();
+    };
+    $('#psalva').onclick = ok; $('#p2').onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+    $('#p1').focus();
+  }
+  let pinLiberado = false;
+  function pedirPin(depois) {
+    if (pinLiberado) { depois(); return; }
+    if (!INDEX.pin) { definirPin(depois); return; }
+    topo();
+    app.innerHTML = '<button class="link" id="voltar">← Início</button><section class="card" style="text-align:center"><div class="big-emoji">🔒</div><h1>Área dos pais</h1>' +
+      '<p class="muted">Digite a senha dos pais.</p><p><input id="pin" class="txt" type="password" inputmode="numeric" maxlength="6" placeholder="Senha" aria-label="Senha dos pais"></p>' +
+      '<p id="pmsg" class="muted"></p><button class="btn big green" id="pok">Entrar</button>' +
+      '<p class="muted" style="margin-top:14px">Esqueceu? Apague o item <b>arena-ki-perfis</b> nos dados do site (o progresso das crianças continua no aparelho).</p></section>';
+    $('#voltar').onclick = home;
+    const ok = () => {
+      if (hashPin($('#pin').value.trim()) === INDEX.pin) { pinLiberado = true; depois(); }
+      else { $('#pmsg').textContent = 'Senha incorreta. Tente de novo.'; $('#pin').value = ''; }
+    };
+    $('#pok').onclick = ok; $('#pin').onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+    $('#pin').focus();
+  }
+  const pais = () => pedirPin(paisConteudo);
+
+  function paisConteudo() {
     topo();
     const hoje = dayRec();
     let barras = '';
@@ -838,16 +912,22 @@
       '<p class="muted">Um dia vale para a sequência 🔥 com 10 min ou mais.</p></div>' +
       '<div class="card"><h2>Por capítulo</h2><table><tr><th>Capítulo</th><th>Questões</th><th>Acerto 1ª</th><th>Rodadas</th><th>Simulado (melhor)</th></tr>' + linhas + '</table>' +
       '<p class="muted">Capítulos com acerto abaixo de 75% merecem mais uma rodada.</p></div>' +
+      '<div class="card"><h2>Perfis das crianças</h2><p class="muted">Cada criança tem seu guerreiro, XP, galeria e baús. Os dados abaixo são do perfil atual: <b>' + esc(S.hero ? S.hero.nome : 'novo') + '</b>.</p>' +
+      '<div class="row">' + INDEX.ids.map((id) => '<span class="pf">' + (id === INDEX.atual ? '✅ ' : '') + esc(nomeDoPerfil(id)) + (INDEX.ids.length > 1 ? ' <button class="link" data-del="' + id + '" title="Apagar este perfil">🗑</button>' : '') + '</span>').join('') + '</div>' +
+      '<div class="row"><button class="btn alt" id="novop">＋ Novo perfil</button><button class="btn alt" id="mudapin">🔑 Trocar senha</button></div></div>' +
       '<div class="card"><h2>Dados</h2><p class="muted">O progresso fica só neste aparelho e navegador (nada é enviado para a internet). Para levar para outro aparelho:</p>' +
-      '<div class="row"><button class="btn alt" id="exp">Gerar código</button><button class="btn alt" id="imp">Importar código</button><button class="btn alt" id="zero">Zerar tudo</button></div>' +
+      '<div class="row"><button class="btn alt" id="exp">Gerar código</button><button class="btn alt" id="imp">Importar código</button><button class="btn alt" id="zero">Zerar este perfil</button></div>' +
       '<textarea id="cod" placeholder="O código aparece aqui. Para importar, cole e toque em Importar código."></textarea></div>';
     $('#voltar').onclick = home;
+    $('#novop').onclick = novoPerfil;
+    $('#mudapin').onclick = () => definirPin(paisConteudo);
+    app.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => apagarPerfil(b.dataset.del); });
     $('#exp').onclick = () => { $('#cod').value = JSON.stringify(S); };
     $('#imp').onclick = () => {
-      try { const o = JSON.parse($('#cod').value); if (typeof o.xp !== 'number') throw 0; S = Object.assign(padrao(), o); salvar(); aplicarCalmo(); pais(); alert('Progresso importado!'); }
+      try { const o = JSON.parse($('#cod').value); if (typeof o.xp !== 'number') throw 0; S = Object.assign(padrao(), o); salvar(); aplicarCalmo(); paisConteudo(); alert('Progresso importado!'); }
       catch (e) { alert('Código inválido.'); }
     };
-    $('#zero').onclick = () => { if (confirm('Apagar todo o progresso deste aparelho?')) { S = padrao(); salvar(); aplicarCalmo(); home(); } };
+    $('#zero').onclick = () => { if (confirm('Apagar todo o progresso de ' + (S.hero ? S.hero.nome : 'este perfil') + '?')) { S = padrao(); salvar(); aplicarCalmo(); home(); } };
   }
 
   aplicarCalmo();
