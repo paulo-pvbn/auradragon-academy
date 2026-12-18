@@ -13,6 +13,25 @@ window.CAPITULOS.push({
     '**Isolar o x:** desfaça as operações na ordem contrária. Primeiro o + ou −, depois o × ou ÷.',
     '**Conferir:** troque o x pelo valor que achou. Se os dois lados ficarem iguais, acertou!'
   ],
+  teoria: [
+    { emoji: '⚖️', titulo: 'Equação é uma balança',
+      texto: ['Uma **equação** é uma igualdade com um valor desconhecido, que chamamos de **x**.',
+              'Pense numa balança em equilíbrio: **o que você faz de um lado, faz do outro**, e ela continua equilibrada.'],
+      exemplo: { enunciado: 'Resolva **x + 7 = 12**.',
+        passos: ['Queremos o x sozinho de um lado.', 'Tire 7 dos dois lados: x + 7 − 7 = 12 − 7.', 'Então **x = 5**.', 'Conferir: 5 + 7 = 12. ✔'] } },
+    { emoji: '🔧', titulo: 'Isolando o x',
+      texto: ['Para deixar o x sozinho, **desfaça as operações na ordem contrária**: primeiro o + ou −, depois o × ou ÷.',
+              'O contrário de somar é subtrair, e o contrário de multiplicar é dividir.'],
+      exemplo: { enunciado: 'Resolva **2x + 5 = 17**.',
+        passos: ['Tire 5 dos dois lados: 2x = 12.', 'Divida os dois lados por 2: x = 6.', 'Conferir: 2 · 6 + 5 = 17. ✔'] } },
+    { emoji: '✍️', titulo: 'Da frase para a equação',
+      texto: ['Traduza assim: **um número** vira x · **o dobro** vira 2x · **mais 5** vira + 5 · **é igual a** vira =.'],
+      exemplo: { enunciado: '**O dobro de um número mais 5 é igual a 17.** Qual é o número?',
+        passos: ['Chame o número de x. O dobro é 2x.', 'Mais 5: 2x + 5. É igual a 17: **2x + 5 = 17**.', 'Resolva como antes: x = 6.'] } },
+    { emoji: '✅', titulo: 'Receita para qualquer equação',
+      texto: ['**1. Leia** com calma e descubra o que é o x.', '**2. Monte** a equação.', '**3. Isole** o x, desfazendo as operações.', '**4. Confira** trocando o x pelo valor achado.',
+              'Com números negativos o método é o mesmo: x − 4 = −1 → x = −1 + 4 = 3.'] }
+  ],
   questoes: [
     { id: 'c2-1', tipo: 'numero', enunciado: 'Resolva: **x + 7 = 12**. Qual é o valor de x?',
       resposta: 5, dica: 'Tire 7 dos dois lados.', explicacao: 'x = 12 − 7 = 5.' },

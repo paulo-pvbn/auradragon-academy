@@ -200,3 +200,67 @@ input.txt:focus{outline:none;border-color:var(--gold)}
 
 body.calm .enemy.dead{opacity:0}
 @media (prefers-reduced-motion:reduce){.enemy.dead{opacity:0}}
+
+/* ===== Tela não estoura: cena menor e resultado numa faixa fixa embaixo ===== */
+.scene{max-height:30vh}
+.stage{margin:8px 0}
+.card{padding:16px}
+.opts{grid-template-columns:1fr 1fr}
+@media (max-width:520px){.opts{grid-template-columns:1fr}.scene{max-height:26vh}}
+#fb .fb.ok,#fb .fb.bad{position:fixed;left:0;right:0;bottom:8px;margin:0 auto;width:min(740px,calc(100% - 16px));z-index:15;max-height:44vh;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.55)}
+body.sheetOn main{padding-bottom:46vh}
+.golpe{color:var(--gold);font-weight:700;margin:4px 0}
+
+/* ===== Capítulo em 3 etapas ===== */
+.etapas{display:grid;gap:12px;margin-top:10px}
+.etapa{display:flex;gap:14px;align-items:center;text-align:left;width:100%;cursor:pointer;background:var(--card);border:2px solid #2a3f78;border-radius:var(--radius);padding:16px;color:inherit;font:inherit}
+.etapa:hover,.etapa:focus-visible{border-color:var(--gold);outline:none}
+.etapa.feita{border-color:var(--green)}
+.etapa .num{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(180deg,var(--gold),var(--orange));color:#1a1200}
+.etapa .meta{flex:1;min-width:0}.etapa .meta b{display:block;font-size:1.1rem}.etapa .meta small{color:var(--muted)}
+
+/* ===== Teoria ===== */
+.slide .tx{font-size:1.12rem;line-height:1.6}
+.reta{display:block;width:100%;max-width:520px;margin:12px auto;background:#0a1330;border-radius:12px;border:2px solid #223566}
+.ex{background:var(--card2);border-left:6px solid var(--blue);border-radius:14px;padding:12px 14px;margin-top:14px}
+.ex h3{margin:0 0 4px}.exq{font-size:1.15rem}
+.passo{background:#0a1330;border-radius:10px;padding:8px 12px;margin:6px 0;border-left:4px solid var(--gold)}
+
+/* ===== Simulado: visual de folha de prova, sem jogo ===== */
+.prova{background:#fbfaf3;color:#1d1d1d;border-radius:10px;padding:22px 24px;margin:14px 0;font-family:Georgia,"Times New Roman",serif;border:1px solid #d9d4c0}
+.prova header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid #1d1d1d;margin-bottom:10px}
+.prova h1,.prova h2{font-family:inherit;color:#111}.prova h1{font-size:1.3rem;margin:0}
+.prova p{margin:.3em 0}
+.sclock{font-family:system-ui,sans-serif;font-size:.9rem;color:#555;white-space:nowrap}
+.regra{font-style:italic;color:#444}
+.pl{padding-left:22px;margin:10px 0}
+.pq{margin:0 0 20px;padding-left:4px}
+.pen{font-size:1.1rem;margin-bottom:8px}
+.popts{display:grid;gap:4px}
+.popts label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:4px 6px;border-radius:6px}
+.popts label:hover{background:#efeadb}
+.popts input{margin-top:6px;accent-color:#222}
+.pnum{display:flex;gap:8px;align-items:center}
+.pnum input{font:inherit;font-size:1.1rem;width:130px;padding:4px 8px;border:0;border-bottom:2px solid #222;background:transparent;color:#111}
+.pnum input:focus{outline:none;background:#f1ecd7}
+.pm{font:inherit;cursor:pointer;border:1px solid #888;border-radius:6px;background:#fff;color:#111;padding:2px 10px}
+.gab{margin:0 0 12px;padding:8px 10px;border-radius:8px;list-style-position:inside}
+.gab.c{background:#e7f5e6}.gab.e{background:#fde9e7}
+.gab .gl{margin:4px 0 0 24px;font-size:.95rem;color:#333}
+@media print{.etapa,#topbar{display:none}}
+.gab{list-style:none}
+
+/* ===== Galeria do Ki ===== */
+.saldo{font-size:1.3rem;margin:4px 0}
+.gem{font-size:1.2rem;color:var(--gold);font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tab{font:inherit;cursor:pointer;border:2px solid #2a3f78;background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px}
+.tab.on{border-color:var(--gold);background:var(--card2);font-weight:700}
+.itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.item{background:var(--card);border:2px solid #2a3f78;border-radius:var(--radius);padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.item.meu{border-color:var(--green)}
+.item .pv{min-height:92px;display:grid;place-items:center}
+.item small{color:var(--muted);flex:1}
+.item .preco{color:var(--gold);font-weight:700}
+.item .btn{margin-top:6px;padding:8px 14px;font-size:.95rem;width:100%}
+.pill+.pill{margin-left:6px}

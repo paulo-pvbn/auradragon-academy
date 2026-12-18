@@ -17,8 +17,8 @@
   function nivelIdx(xp) { let i = 0; NIVEIS.forEach((n, k) => { if (xp >= n.xp) i = k; }); return i; }
 
   /* Guerreiro: pés na origem (0,0), altura ~ -112 (-130 nas formas com cabelo grande). */
-  function heroG(tier, cor) {
-    const T = NIVEIS[tier] || NIVEIS[0];
+  function heroG(tier, cor, auraCor) {
+    const T = NIVEIS[tier] || NIVEIS[0], AU = auraCor || T.aura;
     const jersey = CORES[cor] || CORES.azul, txt = NUM[cor] || '#fff', skin = '#f2c9a0', ink = '#0d1530';
     let flames = '';
     for (let i = 0; i < T.n; i++) {
@@ -27,18 +27,18 @@
       const h = 66 + Math.round(Math.cos(t * 1.4) * 38) + (i % 2 ? 10 : 0);
       flames += '<path class="fl" style="animation-delay:-' + (i * 0.17).toFixed(2) + 's" d="M' + (x - 10) + ',-6 C' + (x - 17) + ',-' + Math.round(h * 0.5) +
         ' ' + (x - 4) + ',-' + Math.round(h * 0.8) + ' ' + x + ',-' + h + ' C' + (x + 4) + ',-' + Math.round(h * 0.8) + ' ' + (x + 17) + ',-' + Math.round(h * 0.5) +
-        ' ' + (x + 10) + ',-6Z" fill="' + T.aura + '"/>';
+        ' ' + (x + 10) + ',-6Z" fill="' + AU + '"/>';
     }
     let bolts = '';
     if (T.bolt) {
-      bolts = '<path class="bolt" d="M-40,-30 l9,-12 l-5,0 l10,-14" stroke="' + T.aura + '" fill="none" stroke-width="2.5" stroke-linecap="round"/>' +
-        '<path class="bolt b2" d="M40,-60 l-9,-12 l5,0 l-10,-14" stroke="' + T.aura + '" fill="none" stroke-width="2.5" stroke-linecap="round"/>';
+      bolts = '<path class="bolt" d="M-40,-30 l9,-12 l-5,0 l10,-14" stroke="' + AU + '" fill="none" stroke-width="2.5" stroke-linecap="round"/>' +
+        '<path class="bolt b2" d="M40,-60 l-9,-12 l5,0 l-10,-14" stroke="' + AU + '" fill="none" stroke-width="2.5" stroke-linecap="round"/>';
     }
     const hair = T.big
       ? '-20,-86 -34,-108 -14,-97 -16,-126 -3,-100 7,-132 14,-98 32,-124 24,-98 36,-106 20,-86 14,-96 0,-92 -14,-96'
       : '-20,-86 -27,-106 -13,-95 -8,-114 0,-97 9,-114 14,-95 27,-106 20,-86 14,-96 0,-92 -14,-96';
     return '<g class="bob">' +
-      '<g class="aura"><ellipse class="glow" cx="0" cy="-55" rx="44" ry="64" fill="' + T.aura + '"/>' + flames + bolts + '</g>' +
+      '<g class="aura"><ellipse class="glow" cx="0" cy="-55" rx="44" ry="64" fill="' + AU + '"/>' + flames + bolts + '</g>' +
       '<ellipse cx="0" cy="2" rx="28" ry="6" fill="rgba(0,0,0,.35)"/>' +
       '<rect x="-14" y="-34" width="11" height="30" rx="4" fill="#1d2b5a"/><rect x="3" y="-34" width="11" height="30" rx="4" fill="#1d2b5a"/>' +
       '<ellipse cx="-9" cy="-2" rx="9" ry="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/><ellipse cx="10" cy="-2" rx="9" ry="4.5" fill="#fff" stroke="#222" stroke-width="1.5"/>' +
@@ -56,12 +56,12 @@
       '</g>';
   }
 
-  function heroSVG(tier, cor, size, cls) {
+  function heroSVG(tier, cor, size, cls, auraCor) {
     const T = NIVEIS[tier] || NIVEIS[0];
     const top = T.big ? -136 : -122;
     const h = 6 - top;
     return '<svg class="hsvg" viewBox="-58 ' + top + ' 116 ' + h + '" width="' + size + '" height="' + Math.round(size * h / 116) + '" aria-hidden="true">' +
-      '<g class="hero ' + (cls || '') + '">' + heroG(tier, cor) + '</g></svg>';
+      '<g class="hero ' + (cls || '') + '">' + heroG(tier, cor, auraCor) + '</g></svg>';
   }
 
   /* Monstros ORIGINAIS (pés em 0,0). */
@@ -121,5 +121,5 @@
     '<rect y="148" width="400" height="42" fill="url(#gr)"/>' +
     '<g stroke="#ffffff66" stroke-width="2" fill="none"><line x1="200" y1="148" x2="200" y2="190"/><ellipse cx="200" cy="172" rx="62" ry="11"/><path d="M0,150 H400"/></g>';
 
-  w.Personagens = { NIVEIS, CORES, nivelIdx, heroG, heroSVG, INIMIGOS, CENA };
+  w.Personagens = { NIVEIS, CORES, NUM, nivelIdx, heroG, heroSVG, INIMIGOS, CENA };
 })(typeof window !== 'undefined' ? window : globalThis);
