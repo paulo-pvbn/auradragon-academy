@@ -36,5 +36,17 @@
     return { opcoes: lista.map(f), resposta: lista.indexOf(correct) };
   }
 
-  w.ArenaUtil = { ri, pick, shuffle, fmt, par, sinal, mc };
+  // Decimal com vírgula (2.5 -> "2,5") e milhar com espaço fino (3482 -> "3 482").
+  const dec = (n) => String(Math.round(n * 1e6) / 1e6).replace('.', ',');
+  const mil = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const mdc = (a, b) => (b ? mdc(b, a % b) : a);
+  const mmc = (a, b) => (a * b) / mdc(a, b);
+  // Alternativas de texto: a certa + distratores únicos, embaralhadas.
+  function mt(certa, outras) {
+    const lista = U_shuffle([certa].concat(outras.filter((x, i, a) => x !== certa && a.indexOf(x) === i).slice(0, 3)));
+    return { opcoes: lista, resposta: lista.indexOf(certa) };
+  }
+  const U_shuffle = shuffle;
+
+  w.ArenaUtil = { ri, pick, shuffle, fmt, par, sinal, mc, dec, mil, mdc, mmc, mt };
 })(typeof window !== 'undefined' ? window : globalThis);

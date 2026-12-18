@@ -5,7 +5,7 @@
   const NIVEIS = P.NIVEIS, nivelIdx = P.nivelIdx;
   const KEY = 'arena-ki-v1';
   const DISCS = [['Matemática', '🔢'], ['Ciências', '🔬']], ANOS = [5, 7];
-  const META_MIN = 30, ROUND = 5, IDLE_S = 120, SIM_N = 10, SIM_BONUS = 70;
+  const META_MIN = 30, ROUND = 5, IDLE_S = 120, SIM_N = 10, SIM_BONUS = 70, BAU_DIA = 3;
   const GOL = ['GOOOL! ⚽', 'Golaço! 🎯', 'Na rede! 🥅', 'Que chute! 🔥', 'Poder subindo! ⚡'];
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -16,7 +16,7 @@
   const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
   /* ---------- Estado salvo no aparelho ---------- */
-  function padrao() { return { xp: 0, hero: null, vitorias: 0, daily: {}, caps: {}, golpe: false, cristais: 0, inv: [], eq: {}, settings: { sound: false, calm: false } }; }
+  function padrao() { return { xp: 0, hero: null, vitorias: 0, daily: {}, caps: {}, golpe: false, cristais: 0, baus: 0, pity: 0, cartas: {}, inv: [], eq: {}, settings: { sound: false, calm: false } }; }
   function carregar() {
     try {
       const r = localStorage.getItem(KEY);
@@ -67,13 +67,14 @@
 
   /* ---------- Barra superior ---------- */
   function topo(flash) {
+    checarMissao();
     const i = nivelIdx(S.xp), n = NIVEIS[i], prox = NIVEIS[i + 1];
     const pct = prox ? Math.round(((S.xp - n.xp) / (prox.xp - n.xp)) * 100) : 100;
     const avatar = S.hero ? '<span class="emo mini">' + P.heroSVG(i, corHeroi(), 40, '', auraEq()) + '</span>' : '<span class="emo">' + n.emoji + '</span>';
     $('#topbar').innerHTML =
       '<div class="lvl' + (flash ? ' levelup' : '') + '">' + avatar + '<div class="txt"><b>' + esc(n.nome) + ' · ' + S.xp + ' XP</b>' +
       '<div class="xpbar" title="Progresso para a próxima forma"><i style="width:' + pct + '%"></i></div></div></div>' +
-      '<span class="pill" title="Cristais de Ki: ganhos nos simulados">💎 ' + (S.cristais || 0) + '</span><span class="pill" title="Dias seguidos com 10+ minutos">🔥 ' + diasSeguidos() + ' dia(s)</span>';
+      '<span class="pill" title="Cristais de Ki: ganhos nos simulados">💎 ' + (S.cristais || 0) + '</span>' + (S.baus ? '<span class="pill" title="Baús do Ki para abrir">🎁 ' + S.baus + '</span>' : '') + '<span class="pill" title="Dias seguidos com 10+ minutos">🔥 ' + diasSeguidos() + ' dia(s)</span>';
   }
 
   /* ---------- Telas ---------- */
@@ -132,7 +133,7 @@
       '<section class="card homehero"><button class="link ednome" id="ednome" title="Mudar o nome do guerreiro">✏️ nome</button><div class="hv">' + P.heroSVG(i, corHeroi(), 170, 'c2', auraEq()) + '</div>' +
       '<div><h1 id="nm">' + esc(S.hero.nome) + '</h1><p><b>' + esc(n.nome) + '</b> · ' + S.xp + ' XP · 🏆 ' + S.vitorias + ' vitórias</p>' +
       (prox ? '<p class="muted">Faltam <b>' + (prox.xp - S.xp) + ' XP</b> para a forma <b>' + esc(prox.nome) + '</b>!</p>' : '<p>Forma máxima alcançada! 🏆</p>') +
-      (S.golpe ? '<p class="golpe">⚡ Recarga de Ki guardada!</p>' : '') + '<button class="btn big" id="gal">🎁 Galeria do Ki</button> <button class="btn alt" id="formas">🌟 Formas</button></div></section>' +
+      (S.golpe ? '<p class="golpe">⚡ Recarga de Ki guardada!</p>' : '') + '<button class="btn big" id="gal">🎁 Galeria do Ki</button> <button class="btn alt" id="bau">🎁 Baú do Ki' + (S.baus ? ' (' + S.baus + ')' : '') + '</button> <button class="btn alt" id="formas">🌟 Formas</button></div></section>' + (r.bauAviso ? '<div class="banner">🏆 Missão do dia cumprida! Você ganhou 1 Baú do Ki.</div>' : '') +
       '<section class="card escolha"><h2>📚 O que vamos estudar hoje?</h2>' + seletorHome() + '</section>' +
       '<section class="card hero"><div class="ring' + (pct >= 100 ? ' full' : '') + '" style="--p:' + pct + '"><div><b>' + min + '</b><small>de ' + META_MIN + ' min</small></div></div>' +
       '<div><h2>Missão de hoje</h2><p>' + (pct >= 100 ? 'Missão cumprida! 🏆 Você já pode descansar, ou lutar mais uma rodada.' : 'Treine até ' + META_MIN + ' minutos para carregar seu poder.') + '</p></div></section>' +
@@ -140,7 +141,8 @@
       '<button class="link" id="som">Som: ' + (S.settings.sound ? 'ligado' : 'desligado') + '</button> · ' +
       '<button class="link" id="calmo">Modo calmo: ' + (S.settings.calm ? 'ligado' : 'desligado') + '</button></p>';
     bindSeletor(home);
-    $('#formas').onclick = formas;
+    $('#formas').onclick = formas; $('#bau').onclick = () => bau();
+    if (r.bauAviso) { r.bauAviso = false; salvar(); }
     $('#gal').onclick = () => galeria();
     $('#ednome').onclick = () => {
       $('#nm').innerHTML = '<input id="novoNome" class="txt" maxlength="14" aria-label="Nome do guerreiro" value="' + esc(S.hero.nome) + '"> <button class="btn" id="svnome">Salvar</button>';
@@ -209,10 +211,11 @@
     }).join('');
     app.innerHTML = '<button class="link" id="voltar">← Início</button><h1>🎁 Galeria do Ki</h1>' +
       '<p class="saldo">Seus cristais: <b>💎 ' + (S.cristais || 0) + '</b></p>' + (msg ? '<div class="banner">' + msg + '</div>' : '') +
-      '<p class="muted">Como ganhar 💎: faça o <b>📝 Simulado</b> de um capítulo e tire <b>' + SIM_BONUS + '% ou mais</b> (8 💎; 12 💎 com 90%; 16 💎 com 100%). Vale no 1º simulado do dia de cada capítulo.</p>' +
+      '<p class="muted">Como ganhar 💎: faça o <b>📝 Simulado</b> de um capítulo e tire <b>' + SIM_BONUS + '% ou mais</b> (8 💎; 12 💎 com 90%; 16 💎 com 100%). Vale no 1º simulado do dia de cada capítulo. Também dá para ganhar itens no <button class="link" id="irbau">🎁 Baú do Ki</button>.</p>' +
       '<div class="tabs">' + abas + '</div><p class="muted">' + esc(cat.dica) + '</p><div class="itens">' + cards + '</div>';
     $('#voltar').onclick = home;
     app.querySelectorAll('.tab').forEach((b) => { b.onclick = () => galeria(b.dataset.a); });
+    if ($('#irbau')) $('#irbau').onclick = () => bau();
     app.querySelectorAll('[data-eq]').forEach((b) => {
       b.onclick = () => { const id = b.dataset.eq; if (id === 'aura-padrao') { S.eq = S.eq || {}; delete S.eq.aura; salvar(); } else equipar(L.item(id) || itens.filter((x) => x.id === id)[0]); galeria(aba); };
     });
@@ -224,6 +227,95 @@
         galeria(aba, '🎉 Você ganhou <b>' + esc(it.nome) + '</b> e já está usando!');
       };
     });
+  }
+
+
+  /* ---------- Baú do Ki: lootbox POSITIVA ----------
+     Só se ganha estudando (nunca comprando). Máximo de BAU_DIA por dia. Sem perda, sem relógio, sem "quase".
+     Todo baú traz um Cartão de Curiosidade (aprendizado). Garantia: a cada 5 baús, 1 item novo.
+     Repetidos viram 💎. As chances ficam visíveis na tela. */
+  function ganharBau() {
+    const r = dayRec();
+    if ((r.bausGanhos || 0) >= BAU_DIA) return false;
+    r.bausGanhos = (r.bausGanhos || 0) + 1; S.baus = (S.baus || 0) + 1; return true;
+  }
+  function checarMissao() {
+    if (!S.hero) return;
+    const r = dayRec();
+    if (r.sec >= META_MIN * 60 && !r.bauMissao) { r.bauMissao = true; if (ganharBau()) r.bauAviso = true; salvar(); }
+  }
+  const CHANCES = { epico: 0.08, raro: 0.32 };
+
+  function sortearBau() {
+    const livres = L.ITENS.filter((i) => i.custo > 0 && S.inv.indexOf(i.id) < 0);
+    const garantido = (S.pity || 0) >= 4, x = Math.random();
+    let tipo = x < CHANCES.epico ? 'epico' : x < CHANCES.epico + CHANCES.raro ? 'raro' : 'comum';
+    if (garantido && tipo === 'comum') tipo = 'raro';
+    let item = null, cris = 0;
+    if (tipo === 'epico') item = U.pick(livres.filter((i) => i.custo >= 20)) || U.pick(livres);
+    if (tipo === 'raro') item = U.pick(livres.filter((i) => i.custo < 20)) || U.pick(livres);
+    if (item) { S.inv.push(item.id); S.pity = 0; } else { S.pity = (S.pity || 0) + 1; cris = tipo === 'comum' ? U.ri(3, 5) : 8; }
+    const F = S.albF || S.filtro || { disc: 'Matemática', ano: 7 };
+    const faltam = (window.Cartas || []).filter((c) => !(S.cartas || {})[c.id]);
+    const carta = U.pick(faltam.filter((c) => c.disc === F.disc && c.ano === F.ano)) || U.pick(faltam) || null;
+    if (carta) { S.cartas = S.cartas || {}; S.cartas[carta.id] = dia(); } else cris += 2;
+    S.baus -= 1; S.cristais = (S.cristais || 0) + cris; salvar();
+    return { tipo, item, cris, carta };
+  }
+
+  function bau(msg) {
+    pararRelogio(); sess = null; sim = null; topo();
+    const n = S.baus || 0, r = dayRec(), hoje = r.bausGanhos || 0, tot = (window.Cartas || []).length, tenho = Object.keys(S.cartas || {}).length;
+    app.innerHTML = '<button class="link" id="voltar">← Início</button><h1>🎁 Baú do Ki</h1>' + (msg ? '<div class="banner">' + msg + '</div>' : '') +
+      '<section class="card" style="text-align:center"><div class="bau-box' + (n ? ' tem' : '') + '">🎁</div>' +
+      '<p style="font-size:1.2rem">' + (n ? 'Você tem <b>' + n + '</b> baú' + (n > 1 ? 's' : '') + ' para abrir!' : 'Nenhum baú agora. Estude para ganhar o próximo!') + '</p>' +
+      '<div class="row center">' + (n ? '<button class="btn big green" id="abrir">✨ Abrir um baú</button>' : '') + '<button class="btn alt" id="alb">📒 Álbum de Curiosidades (' + tenho + '/' + tot + ')</button></div></section>' +
+      '<section class="card"><h2>Como ganhar baús</h2><ul class="lista">' +
+      '<li>📖 Concluir a <b>teoria</b> de um capítulo (1ª vez)</li><li>📝 <b>Simulado</b> com ' + SIM_BONUS + '% ou mais (1º do dia no capítulo) · 💯 com 100% vem outro</li>' +
+      '<li>📈 <b>Superar</b> sua melhor nota num simulado</li><li>🏆 Completar a <b>missão de ' + META_MIN + ' min</b> do dia</li></ul>' +
+      '<p class="muted">Hoje você ganhou <b>' + hoje + ' de ' + BAU_DIA + '</b> baús possíveis. O limite diário existe para você estudar com calma e depois descansar. 😊</p></section>' +
+      '<section class="card"><h2>O que vem no baú (chances)</h2><ul class="lista">' +
+      '<li>📜 <b>Sempre:</b> 1 Cartão de Curiosidade novo ("Você sabia?")</li>' +
+      '<li>🟦 <b>Comum · 60%:</b> 3 a 5 💎</li><li>🟪 <b>Raro · 32%:</b> 1 item novo da Galeria (até 15 💎)</li><li>🟨 <b>Épico · 8%:</b> 1 item novo mais especial (20 💎 ou mais)</li></ul>' +
+      '<p class="muted">🛡️ <b>Garantia:</b> a cada 5 baús você recebe pelo menos 1 item novo (faltam no máximo <b>' + Math.max(1, 5 - (S.pity || 0)) + '</b>). Itens e cartas que você já tem viram 💎. Nada é perdido e nunca custa dinheiro de verdade.</p></section>';
+    $('#voltar').onclick = home; $('#alb').onclick = album;
+    if ($('#abrir')) $('#abrir').onclick = abrirBau;
+  }
+
+  function abrirBau() {
+    if (!(S.baus > 0)) { bau(); return; }
+    const res = sortearBau(), calmo = S.settings.calm;
+    topo();
+    app.innerHTML = '<section class="card" style="text-align:center"><div class="bau-box abrindo">🎁</div><p>Abrindo o baú…</p></section>';
+    bip([392, 523], 0.1);
+    setTimeout(() => {
+      const nome = { comum: '🟦 Comum', raro: '🟪 Raro', epico: '🟨 Épico!' }[res.tipo];
+      let h = '<section class="card revela" style="text-align:center"><div class="big-emoji">🎉</div><h1>' + nome + '</h1>';
+      if (res.item) h += '<p class="gem">Item novo: <b>' + esc(res.item.nome) + '</b></p><div class="pv" style="display:inline-block">' + previewItem(res.item) + '</div><p class="muted">' + esc(res.item.desc) + ' Equipe na Galeria!</p>';
+      if (res.cris) h += '<p class="gem">+' + res.cris + ' 💎 Cristais de Ki</p>';
+      if (res.carta) h += '<div class="carta"><span class="emo">' + res.carta.emoji + '</span><div><small>Cartão de Curiosidade · ' + esc(res.carta.disc) + ' · ' + res.carta.ano + 'º ano</small><b>' + esc(res.carta.titulo) + '</b><p>' + esc(res.carta.texto) + '</p></div></div>';
+      h += '<div class="row center">' + (S.baus > 0 ? '<button class="btn green" id="outro">Abrir outro (' + S.baus + ')</button>' : '') +
+        '<button class="btn alt" id="alb">📒 Álbum</button><button class="btn alt" id="gal">🎁 Galeria</button><button class="btn alt" id="ini">← Início</button></div></section>';
+      app.innerHTML = h; bip([523, 659, 784], 0.1);
+      if ($('#outro')) $('#outro').onclick = abrirBau;
+      $('#alb').onclick = album; $('#gal').onclick = () => galeria(res.item ? res.item.cat : undefined); $('#ini').onclick = home;
+    }, calmo ? 0 : 1100);
+  }
+
+  function album() {
+    pararRelogio(); sess = null; sim = null; topo();
+    S.albF = S.albF || { disc: 'Matemática', ano: 7 }; const F = S.albF;
+    const todas = window.Cartas || [], tenho = S.cartas || {};
+    const chips = (lista, atual, attr) => lista.map((x) => '<button class="tab' + (String(x[0]) === String(atual) ? ' on' : '') + '" data-' + attr + '="' + x[0] + '">' + x[1] + '</button>').join('');
+    const vis = todas.filter((c) => c.disc === F.disc && c.ano === F.ano);
+    const cards = vis.map((c) => tenho[c.id]
+      ? '<div class="item meu"><div class="pv emo-g">' + c.emoji + '</div><b>' + esc(c.titulo) + '</b><small>' + esc(c.texto) + '</small></div>'
+      : '<div class="item"><div class="pv emo-g">🔒</div><b>???</b><small>Carta escondida. Ela pode sair num Baú do Ki!</small></div>').join('');
+    app.innerHTML = '<button class="link" id="voltar">← Baú</button><h1>📒 Álbum de Curiosidades</h1><p class="muted">Você tem <b>' + Object.keys(tenho).length + '</b> de ' + todas.length + ' cartas.</p>' +
+      '<div class="tabs">' + chips(DISCS.map((d) => [d[0], d[1] + ' ' + d[0]]), F.disc, 'd') + '</div><div class="tabs">' + chips(ANOS.map((a) => [a, a + 'º ano']), F.ano, 'a') + '</div><div class="itens">' + cards + '</div>';
+    $('#voltar').onclick = () => bau();
+    app.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { S.albF.disc = b.dataset.d; salvar(); album(); }; });
+    app.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { S.albF.ano = +b.dataset.a; salvar(); album(); }; });
   }
 
   function campeonatos() {
@@ -325,10 +417,10 @@
 
   function concluirTeoria(c) {
     pararRelogio();
-    const r = capRec(c.id), primeira = !r.teoria, xp = primeira ? 15 : 0, antes = nivelIdx(S.xp);
+    const r = capRec(c.id), primeira = !r.teoria, xp = primeira ? 15 : 0, antes = nivelIdx(S.xp), ganhouBau = primeira && ganharBau();
     r.teoria = true; S.xp += xp; salvar(); topo(nivelIdx(S.xp) > antes);
     app.innerHTML = '<section class="card" style="text-align:center"><div class="big-emoji">📖</div><h1>Teoria concluída!</h1>' +
-      (xp ? '<p style="font-size:1.2rem">+' + xp + ' XP de bônus por estudar a teoria ⚡</p>' : '<p>Revisão feita. Quem revisa, lembra!</p>') +
+      (xp ? '<p style="font-size:1.2rem">+' + xp + ' XP de bônus por estudar a teoria ⚡</p>' : '<p>Revisão feita. Quem revisa, lembra!</p>') + (ganhouBau ? '<p class="gem">🎁 +1 Baú do Ki por estudar a teoria!</p>' : '') +
       '<p>Agora é hora de praticar. O que prefere?</p><div class="row center">' +
       '<button class="btn big green" id="b1">⚔️ Treinar em batalha</button><button class="btn alt" id="b2">📝 Ir direto ao simulado</button><button class="btn alt" id="b3">← Capítulo</button></div></section>';
     $('#b1').onclick = () => iniciar(c);
@@ -383,11 +475,15 @@
     pararRelogio();
     const certas = sim.qs.map((q, k) => resp[k] !== null && (q.tipo === 'multipla' ? resp[k] === q.resposta : Math.abs(resp[k] - q.resposta) < 1e-9));
     const ok = certas.filter(Boolean).length, tot = sim.qs.length, pct = Math.round(ok / tot * 100);
-    const r = capRec(c.id), hoje = dia(), primeiroHoje = r.simDia !== hoje;
+    const r = capRec(c.id), hoje = dia(), primeiroHoje = r.simDia !== hoje, melhorAnt = r.simBest || 0, jaFez = (r.simN || 0) > 0;
     r.simN = (r.simN || 0) + 1; r.simBest = Math.max(r.simBest || 0, pct); r.simUlt = pct; r.simDia = hoje;
     let xp = primeiroHoje ? ok * 3 + (pct >= SIM_BONUS ? 20 : 0) : 0;
     const cristais = primeiroHoje && pct >= SIM_BONUS ? 8 + (pct >= 90 ? 4 : 0) + (pct === 100 ? 4 : 0) : 0;
     S.cristais = (S.cristais || 0) + cristais;
+    let baus = 0;
+    if (primeiroHoje && pct >= SIM_BONUS && ganharBau()) baus++;
+    if (primeiroHoje && pct === 100 && ganharBau()) baus++;
+    if (jaFez && pct > melhorAnt && pct >= SIM_BONUS && ganharBau()) baus++;
     const antes = nivelIdx(S.xp); S.xp += xp;
     const recarga = pct >= SIM_BONUS && !S.golpe; if (recarga) S.golpe = true;
     salvar(); topo(nivelIdx(S.xp) > antes);
@@ -403,12 +499,13 @@
       '<p style="font-size:1.2rem"><b>' + ok + ' de ' + tot + '</b> certas (' + pct + '%) · ⏱ ' + Math.max(1, Math.round(sim.secs / 60)) + ' min</p>' +
       (xp ? '<p>+' + xp + ' XP de bônus pelo simulado ⚡</p>' : '<p class="muted">O bônus de XP vale no primeiro simulado do dia de cada capítulo.</p>') +
       (cristais ? '<p class="gem">+' + cristais + ' 💎 Cristais de Ki! Troque na Galeria por skins e poderes.</p>' : pct >= SIM_BONUS ? '<p class="muted">Os 💎 valem no 1º simulado do dia de cada capítulo. Amanhã tem mais!</p>' : '<p class="muted">Tire ' + SIM_BONUS + '% ou mais para ganhar 💎 Cristais de Ki.</p>') +
+      (baus ? '<p class="gem">🎁 +' + baus + ' Baú' + (baus > 1 ? 's' : '') + ' do Ki! ' + (pct > melhorAnt && jaFez ? 'Você superou sua melhor nota! 📈' : '') + '</p>' : '') +
       (recarga ? '<div class="banner">⚡ RECARGA DE KI! Sua próxima batalha começa com o poder especial pronto.</div>' :
         pct >= SIM_BONUS ? '<p>Você já tem uma Recarga de Ki guardada. ⚡</p>' : '<p>Com ' + SIM_BONUS + '% ou mais você ganha uma Recarga de Ki. Revise os erros abaixo e tente outro simulado!</p>') +
-      '<div class="row center"><button class="btn green" id="r1">⚔️ Batalha</button><button class="btn alt" id="r5">🎁 Galeria</button><button class="btn alt" id="r2">📝 Novo simulado</button><button class="btn alt" id="r3">📖 Rever teoria</button><button class="btn alt" id="r4">← Capítulo</button></div></section>' +
+      '<div class="row center"><button class="btn green" id="r1">⚔️ Batalha</button><button class="btn alt" id="r5">🎁 Galeria</button><button class="btn alt" id="r6">🎁 Baú do Ki' + (S.baus ? ' (' + S.baus + ')' : '') + '</button><button class="btn alt" id="r2">📝 Novo simulado</button><button class="btn alt" id="r3">📖 Rever teoria</button><button class="btn alt" id="r4">← Capítulo</button></div></section>' +
       '<section class="prova"><h2>Gabarito comentado</h2><ol class="pl">' + gab + '</ol></section>';
     window.scrollTo(0, 0);
-    $('#r1').onclick = () => iniciar(c); $('#r2').onclick = () => simulado(c); $('#r3').onclick = () => teoria(c, 0); $('#r4').onclick = () => capitulo(c); $('#r5').onclick = () => galeria();
+    $('#r1').onclick = () => iniciar(c); $('#r2').onclick = () => simulado(c); $('#r3').onclick = () => teoria(c, 0); $('#r4').onclick = () => capitulo(c); $('#r5').onclick = () => galeria(); $('#r6').onclick = () => bau();
     sim = null;
   }
 

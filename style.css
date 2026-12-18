@@ -275,3 +275,15 @@ body.sheetOn main{padding-bottom:46vh}
 .ednome:hover{opacity:1;text-decoration:underline}
 .escolha .cap{padding:12px}
 .escolha .grid{gap:8px}
+
+/* Baú do Ki */
+.bau-box{font-size:5rem;line-height:1.1;display:inline-block;filter:grayscale(.6);opacity:.8}
+.bau-box.tem{filter:none;opacity:1;animation:bauvai 2.4s ease-in-out infinite}
+.bau-box.abrindo{filter:none;opacity:1;animation:baushake .9s ease-in-out}
+@keyframes bauvai{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes baushake{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg) scale(1.1)}40%{transform:rotate(10deg) scale(1.15)}60%{transform:rotate(-8deg) scale(1.2)}80%{transform:rotate(6deg) scale(1.25)}}
+body.calm .bau-box,body.calm .bau-box.tem,body.calm .bau-box.abrindo{animation:none}
+.lista{margin:6px 0 10px 18px;padding:0;line-height:1.55}
+.carta{display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.3);border-radius:14px;padding:12px;margin:12px 0}
+.carta .emo{font-size:2.4rem}.carta small{display:block;opacity:.75}.carta p{margin:4px 0 0}
+.emo-g{font-size:2.6rem;text-align:center}

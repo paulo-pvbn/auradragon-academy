@@ -29,3 +29,20 @@ O GitHub Pages é público. Não publique páginas escaneadas nem textos/exercí
 
 ## Privacidade
 O progresso fica só no navegador do aparelho (localStorage). Nada é enviado a servidor. A "Área dos pais" permite exportar e importar o progresso.
+
+## Conteúdo-base (BNCC) e como completar com o livro
+
+Os capítulos em `conteudo/` (`mat5.js`, `mat7.js`, `cien5.js`, `cien7.js`, mais `cap01`/`cap02`) são uma **base inicial** escrita a partir
+das habilidades da BNCC (descritas com palavras próprias, com os códigos em `habilidades`). As questões são originais.
+Quando as páginas do livro chegarem, ajustamos cada capítulo: `livro` recebe as páginas e as questões são refeitas no mesmo estilo.
+
+Modelo de um capítulo (use `CAP({...})`, `QM(...)` e `QN(...)` de `conteudo/_base.js`):
+`id, disciplina ('Matemática'|'Ciências'), ano (5|7), titulo, emoji, tema, habilidades[], resumo[], teoria[], questoes[], geradores[]`.
+Capítulos de Ciências podem ter só `questoes` (mínimo 10, para o simulado). Novo arquivo? Inclua o `<script>` em `index.html` antes de `js/app.js`.
+
+## Galeria do Ki e Baú do Ki
+
+- **Galeria** (`js/loja.js`): 12 camisas, 12 auras, 12 bolas, 12 poderes. Trocados por 💎 ganhos nos simulados.
+- **Baú do Ki** (lootbox positiva, em `js/app.js`): ganho **só estudando** (teoria, simulado ≥ 70%, superar a melhor nota, missão de 30 min), no máximo 3 por dia.
+  Todo baú traz um **Cartão de Curiosidade** (`js/cartas.js`); chances visíveis (60/32/8%), garantia de item novo a cada 5 baús, repetidos viram 💎.
+  Sem dinheiro, sem contagem regressiva, sem perda.

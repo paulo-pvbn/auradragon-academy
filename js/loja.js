@@ -34,12 +34,24 @@
     { id: 'bola-raio', cat: 'bola', nome: 'Bola Elétrica', custo: 15, glow: '#fff23d', core: '#fffbd0', desc: 'Faz faíscas ao tocar no monstro.' },
     { id: 'bola-galaxia', cat: 'bola', nome: 'Bola Galáxia', custo: 20, glow: '#b07bff', core: '#f0e3ff', desc: 'Tem um pedacinho do espaço dentro.' },
     { id: 'bola-ouro', cat: 'bola', nome: 'Bola Dourada', custo: 25, glow: '#ffc83d', core: '#fff6c8', desc: 'Só craques de verdade têm uma.' },
+    { id: 'bola-sakura', cat: 'bola', nome: 'Bola Sakura', custo: 12, glow: '#ff7ad9', core: '#ffe3f5', desc: 'Doce como pétala, forte como um chute.' },
+    { id: 'bola-esmeralda', cat: 'bola', nome: 'Bola Esmeralda', custo: 12, glow: '#2de0a0', core: '#d8fff0', desc: 'Verde calma, mira certeira.' },
+    { id: 'bola-lava', cat: 'bola', nome: 'Bola de Lava', custo: 15, glow: '#ff3b1a', core: '#ffd0a0', desc: 'Direto do vulcão para a rede.' },
+    { id: 'bola-neon', cat: 'bola', nome: 'Bola Neon', custo: 15, glow: '#7dff3a', core: '#efffd6', desc: 'Brilha mesmo no escuro.' },
+    { id: 'bola-eclipse', cat: 'bola', nome: 'Bola Eclipse', custo: 20, glow: '#5b6cff', core: '#c9d1ff', desc: 'Um sol escondido atrás da lua.' },
+    { id: 'bola-cristal', cat: 'bola', nome: 'Bola de Cristal', custo: 20, glow: '#bdefff', core: '#8fe8ff', desc: 'Transparente como gelo recém-feito.' },
     { id: 'poder-padrao', cat: 'poder', nome: 'Chute Meteoro', custo: 0, glow: '#ff8a1a', trail: '#ffb347', desc: 'O chute especial de fogo. Já é seu!' },
     { id: 'poder-cometa', cat: 'poder', nome: 'Cometa Azul', custo: 20, glow: '#38b6ff', trail: '#9be7ff', desc: 'Corta o campo com uma cauda de gelo.' },
     { id: 'poder-furacao', cat: 'poder', nome: 'Furacão Verde', custo: 20, glow: '#2ecc71', trail: '#9bffc0', desc: 'Gira tão rápido que ninguém acompanha.' },
     { id: 'poder-estrela', cat: 'poder', nome: 'Estrela Cadente', custo: 30, glow: '#c07bff', trail: '#e9d3ff', desc: 'Faça um pedido e chute junto.' },
     { id: 'poder-aurora', cat: 'poder', nome: 'Aurora Boreal', custo: 35, glow: '#2de0a0', trail: '#bfffe6', desc: 'Luzes verdes dançando atrás do chute.' },
-    { id: 'poder-sol', cat: 'poder', nome: 'Sol Supremo', custo: 40, glow: '#ffd23d', trail: '#fff3a0', desc: 'O chute mais brilhante da galáxia.' }
+    { id: 'poder-sol', cat: 'poder', nome: 'Sol Supremo', custo: 40, glow: '#ffd23d', trail: '#fff3a0', desc: 'O chute mais brilhante da galáxia.' },
+    { id: 'poder-rubi', cat: 'poder', nome: 'Raio Rubi', custo: 20, glow: '#ff3b5c', trail: '#ffb3c0', desc: 'Um raio vermelho cortando o gramado.' },
+    { id: 'poder-mare', cat: 'poder', nome: 'Maré Alta', custo: 25, glow: '#1f8fff', trail: '#a8d8ff', desc: 'Uma onda de energia que varre o campo.' },
+    { id: 'poder-sakura', cat: 'poder', nome: 'Sakura Veloz', custo: 25, glow: '#ff7ad9', trail: '#ffd3f2', desc: 'Pétalas de energia dançando atrás da bola.' },
+    { id: 'poder-neon', cat: 'poder', nome: 'Tempestade Neon', custo: 30, glow: '#7dff3a', trail: '#d6ffb0', desc: 'Faíscas verdes por todo lado.' },
+    { id: 'poder-eclipse', cat: 'poder', nome: 'Eclipse Total', custo: 35, glow: '#5b6cff', trail: '#c5ccff', desc: 'O dia escurece por um instante.' },
+    { id: 'poder-vulcao', cat: 'poder', nome: 'Vulcão', custo: 40, glow: '#ff4a1a', trail: '#ffb38a', desc: 'Explode de energia quente no gol.' }
   ];
   const mapa = {}; ITENS.forEach((i) => { mapa[i.id] = i; });
   ITENS.filter((i) => i.cat === 'cor').forEach((i) => { P.CORES[i.key] = i.cor; P.NUM[i.key] = i.num; });
