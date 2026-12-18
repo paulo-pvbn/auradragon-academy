@@ -121,5 +121,11 @@
     '<rect y="148" width="400" height="42" fill="url(#gr)"/>' +
     '<g stroke="#ffffff66" stroke-width="2" fill="none"><line x1="200" y1="148" x2="200" y2="190"/><ellipse cx="200" cy="172" rx="62" ry="11"/><path d="M0,150 H400"/></g>';
 
-  w.Personagens = { NIVEIS, CORES, NUM, nivelIdx, heroG, heroSVG, INIMIGOS, CENA };
+  /* Cenário 3D da batalha: só estrelas no SVG; céu, montanhas e campo em perspectiva ficam em camadas HTML atrás (ver style.css). */
+  const CENA3D = '<g fill="#fff" opacity=".75"><circle cx="40" cy="22" r="1.3"/><circle cx="120" cy="40" r="1"/><circle cx="210" cy="18" r="1.4"/><circle cx="300" cy="36" r="1.1"/><circle cx="360" cy="14" r="1.3"/><circle cx="260" cy="60" r="1"/></g>';
+  const BG3D = '<div class="bg3d" aria-hidden="true"><div class="sky"></div><div class="lua"></div><div class="aur"></div>' +
+    '<div class="mt m3"></div><div class="mt m2"></div><div class="mt m1"></div>' +
+    '<div class="luz l1"></div><div class="luz l2"></div>' +
+    '<div class="chaowrap"><div class="chao"></div><div class="linha"></div></div><div class="cratera" id="cratera"></div></div>';
+  w.Personagens = { NIVEIS, CORES, NUM, nivelIdx, heroG, heroSVG, INIMIGOS, CENA, CENA3D, BG3D };
 })(typeof window !== 'undefined' ? window : globalThis);

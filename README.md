@@ -56,3 +56,7 @@ Cada criança tem um perfil (guerreiro, XP, galeria, baús). Trocar de perfil é
 ## Área dos pais (gestão por criança)
 
 Abas por criança, ano escolar editável (5º/7º), 8 KPIs (tempo hoje, média/dia, dias com meta, sequência, acerto de 1ª tentativa, nota média dos simulados, teorias concluídas, capítulos dominados), pontos de atenção com próxima lição sugerida, gráfico de 14 dias, desempenho por disciplina e tabela por capítulo com situação (Dominado / Em andamento / Atenção / Não iniciado).
+
+## Visual em 3D (só entrada e batalha)
+
+`js/fx3d.js` + bloco final do `style.css`: cenário com perspectiva e parallax, câmera que treme/zoom, partículas de ki, poder especial em 3 tempos (carga, raio, explosão; toque no anel na hora certa = golpe perfeito, +5 XP, sem punição). A entrada tem brasas e o herói inclina em 3D. O simulado (`body.emprova`) fica sem efeito algum, e o Modo calmo desliga tudo.

@@ -575,17 +575,18 @@
 
   function palco() {
     const t = nivelIdx(S.xp), e = sess.enemy;
+    if (window.Fx) window.__kiCheio = sess.ki >= 100;
     return '<section class="stage" id="stage"><div class="sbars">' +
       '<div class="sb"><b>' + esc(S.hero.nome) + '</b><div class="bar ki' + (sess.ki >= 100 ? ' full' : '') + '"><i id="kiFill" style="width:' + sess.ki + '%"></i></div>' +
       '<small id="kiTxt">' + (sess.ki >= 100 ? '⚡ KI CHEIO! Próximo acerto = poder especial!' : 'Ki ' + sess.ki + '%') + '</small></div>' +
       '<div class="sb right"><b>' + esc(e.def.nome) + '</b><div class="bar hp"><i id="hpFill" style="width:' + Math.max(0, e.hp) + '%"></i></div><small>Vida</small></div></div>' +
-      '<svg viewBox="0 0 400 190" class="scene" role="img" aria-label="Batalha entre ' + esc(S.hero.nome) + ' e ' + esc(e.def.nome) + '">' + P.CENA +
+      '<div class="arena" id="arena"><div class="cam" id="cam">' + P.BG3D + '<svg viewBox="0 0 400 190" class="scene" role="img" aria-label="Batalha entre ' + esc(S.hero.nome) + ' e ' + esc(e.def.nome) + '">' + P.CENA3D +
       '<g transform="translate(305,166)"><g id="enemy" class="enemy"><g class="bob2">' + e.def.draw() + '</g></g></g>' +
       '<g transform="translate(95,166)"><g id="hero" class="' + classeHeroi() + '">' + P.heroG(t, corHeroi(), auraEq()) + '</g></g>' +
       '<g transform="translate(128,124)"><g id="proj" class="proj">' + L.bolaSvg(bolaEq(), P.NIVEIS[t].aura) + '</g></g>' +
       '<g transform="translate(128,124)"><g id="projS" class="proj">' + L.poderSvg(poderEq()) + '</g></g>' +
       '<g transform="translate(296,112)"><g id="boom" class="boom"><circle r="10" fill="#fff6c8"/><circle r="16" fill="none" stroke="#ffd23d" stroke-width="4"/></g></g>' +
-      '</svg><div id="fxl" class="fxl"></div></section>';
+      '</svg></div><div id="fxl" class="fxl"></div><div class="speed" id="speed"></div><div class="flash" id="flash"></div><div class="kiai" id="kiai"></div><div class="foco" id="foco"></div></div></section>';
   }
 
   function desenharQuestao() {
@@ -636,23 +637,36 @@
     const ki = $('#kiFill'); if (ki) { ki.style.width = sess.ki + '%'; ki.parentNode.classList.toggle('full', sess.ki >= 100); }
     const kt = $('#kiTxt'); if (kt) kt.textContent = sess.ki >= 100 ? '⚡ KI CHEIO! Próximo acerto = poder especial!' : 'Ki ' + sess.ki + '%';
     const h = $('#hero'); if (h) h.setAttribute('class', classeHeroi());
+    if (window.Fx) window.Fx.carga(sess.ki >= 100);
   }
   function fx(tipo, dano) {
     const h = $('#hero'), e = $('#enemy'); if (!h || !e) return;
     if (tipo === 'miss') {
       reiniciar(e, 'lunge');
-      depois(() => { reiniciar(h, 'hurtH'); texto('Defendeu!', '#9ad7ff', 20); }, 260);
+      depois(() => { reiniciar(h, 'hurtH'); texto('Defendeu!', '#9ad7ff', 20); if (window.Fx) window.Fx.miss(); }, 260);
       return;
     }
     const especial = tipo === 'special';
-    reiniciar(h, 'atk');
-    depois(() => reiniciar($(especial ? '#projS' : '#proj'), tipo === 'whiff' ? 'goPast' : especial ? 'goS' : 'go'), 150);
-    depois(() => {
-      if (tipo === 'whiff') { reiniciar($('#enemy'), 'dodge'); texto('Esquivou! Tente de novo', '#ffd23d', 50); return; }
+    const pancada = () => {
       reiniciar($('#enemy'), 'hurt'); reiniciar($('#boom'), especial ? 'bigboom' : 'boomgo');
       texto('-' + dano + (especial ? ' 💥' : ''), especial ? '#ff8a1a' : '#fff');
       atualizarBarras();
-      if (sess && sess.enemy.hp <= 0) depois(() => { const x = $('#enemy'); if (x) x.classList.add('dead'); }, 350);
+      if (window.Fx && !especial) window.Fx.hit(dano);
+      if (sess && sess.enemy.hp <= 0) depois(() => { const x = $('#enemy'); if (x) x.classList.add('dead'); if (window.Fx) window.Fx.ko(); }, 350);
+    };
+    reiniciar(h, 'atk');
+    if (especial && window.Fx && window.Fx.ok() && document.getElementById('arena')) {
+      // poder especial em 3 tempos: carga (toque na hora certa = golpe perfeito), raio e explosão
+      window.Fx.especial(poderEq().nome, poderEq().glow || '#7fd6ff', pancada, () => {
+        if (!sess) return; const b = 5; S.xp += b; sess.sXp += b; sess.rXp += b; salvar(); topo();
+        texto('PERFEITO! +' + b + ' XP', '#7dffa8', 50);
+      });
+      return;
+    }
+    depois(() => reiniciar($(especial ? '#projS' : '#proj'), tipo === 'whiff' ? 'goPast' : especial ? 'goS' : 'go'), 150);
+    depois(() => {
+      if (tipo === 'whiff') { reiniciar($('#enemy'), 'dodge'); texto('Esquivou! Tente de novo', '#ffd23d', 50); return; }
+      pancada();
     }, especial ? 800 : 560);
   }
 
@@ -713,7 +727,7 @@
     // O foco só vai para "Próxima" depois de um instante: assim o mesmo Enter que enviou a resposta não aciona o botão.
     const bt = $('#prox'); if (bt) { bt.onclick = avancar; setTimeout(() => { if (bt.isConnected) bt.focus(); }, 450); }
   }
-  function atualizarBarrasKi() { const h = $('#hero'); if (h) h.setAttribute('class', classeHeroi()); const ki = $('#kiFill'); if (ki) { ki.style.width = sess.ki + '%'; ki.parentNode.classList.toggle('full', sess.ki >= 100); } const kt = $('#kiTxt'); if (kt) kt.textContent = sess.ki >= 100 ? '⚡ KI CHEIO! Próximo acerto = poder especial!' : 'Ki ' + sess.ki + '%'; }
+  function atualizarBarrasKi() { const h = $('#hero'); if (h) h.setAttribute('class', classeHeroi()); const ki = $('#kiFill'); if (ki) { ki.style.width = sess.ki + '%'; ki.parentNode.classList.toggle('full', sess.ki >= 100); } const kt = $('#kiTxt'); if (kt) kt.textContent = sess.ki >= 100 ? '⚡ KI CHEIO! Próximo acerto = poder especial!' : 'Ki ' + sess.ki + '%'; if (window.Fx) window.Fx.carga(sess.ki >= 100); }
 
   function marcar(i, ok) {
     const b = app.querySelector('.opt[data-i="' + i + '"]');
