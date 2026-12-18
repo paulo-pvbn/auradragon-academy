@@ -1,4 +1,4 @@
-/* Cartões de Curiosidade ("Você sabia?"): saem dos Baús do Ki. Textos originais, curtos, para aprender brincando. */
+/* Curiosidades "Você sabia?": aparecem ao fim da teoria de cada capítulo (conteúdo, não prêmio). Textos originais e curtos. */
 (function () {
   'use strict';
   window.Cartas = [

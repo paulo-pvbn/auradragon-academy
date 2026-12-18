@@ -60,3 +60,7 @@ Abas por criança, ano escolar editável (5º/7º), 8 KPIs (tempo hoje, média/d
 ## Visual em 3D (só entrada e batalha)
 
 `js/fx3d.js` + bloco final do `style.css`: cenário com perspectiva e parallax, câmera que treme/zoom, partículas de ki, poder especial em 3 tempos (carga, raio, explosão; toque no anel na hora certa = golpe perfeito, +5 XP, sem punição). A entrada tem brasas e o herói inclina em 3D. O simulado (`body.emprova`) fica sem efeito algum, e o Modo calmo desliga tudo.
+
+## Sequência de etapas e prêmios do Baú
+
+Em cada capítulo: **teoria → batalha → simulado**. A batalha abre depois da teoria; o simulado abre depois de pelo menos uma rodada de batalha (quem já tinha progresso antes continua liberado). O Baú do Ki dá só prêmios reais (itens da Galeria, 💎 e ⚡ Recarga de Ki). Os cartões "Você sabia?" agora fazem parte da teoria, no fim de cada capítulo, e não são mais coleção nem prêmio.

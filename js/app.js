@@ -273,30 +273,28 @@
     if (tipo === 'epico') item = U.pick(livres.filter((i) => i.custo >= 20)) || U.pick(livres);
     if (tipo === 'raro') item = U.pick(livres.filter((i) => i.custo < 20)) || U.pick(livres);
     if (item) { S.inv.push(item.id); S.pity = 0; } else { S.pity = (S.pity || 0) + 1; cris = tipo === 'comum' ? U.ri(3, 5) : 8; }
-    const F = S.albF || S.filtro || { disc: 'Matemática', ano: 7 };
-    const faltam = (window.Cartas || []).filter((c) => !(S.cartas || {})[c.id]);
-    const carta = U.pick(faltam.filter((c) => c.disc === F.disc && c.ano === F.ano)) || U.pick(faltam) || null;
-    if (carta) { S.cartas = S.cartas || {}; S.cartas[carta.id] = dia(); } else cris += 2;
+    // Prêmio extra de verdade: Recarga de Ki (a próxima batalha começa com o poder especial pronto)
+    let recarga = false;
+    if (tipo === 'comum' && !S.golpe && Math.random() < 0.35) { S.golpe = true; recarga = true; }
     S.baus -= 1; S.cristais = (S.cristais || 0) + cris; salvar();
-    return { tipo, item, cris, carta };
+    return { tipo, item, cris, recarga };
   }
 
   function bau(msg) {
     pararRelogio(); sess = null; sim = null; topo();
-    const n = S.baus || 0, r = dayRec(), hoje = r.bausGanhos || 0, tot = (window.Cartas || []).length, tenho = Object.keys(S.cartas || {}).length;
+    const n = S.baus || 0, r = dayRec(), hoje = r.bausGanhos || 0;
     app.innerHTML = '<button class="link" id="voltar">← Início</button><h1>🎁 Baú do Ki</h1>' + (msg ? '<div class="banner">' + msg + '</div>' : '') +
       '<section class="card" style="text-align:center"><div class="bau-box' + (n ? ' tem' : '') + '">🎁</div>' +
       '<p style="font-size:1.2rem">' + (n ? 'Você tem <b>' + n + '</b> baú' + (n > 1 ? 's' : '') + ' para abrir!' : 'Nenhum baú agora. Estude para ganhar o próximo!') + '</p>' +
-      '<div class="row center">' + (n ? '<button class="btn big green" id="abrir">✨ Abrir um baú</button>' : '') + '<button class="btn alt" id="alb">📒 Álbum de Curiosidades (' + tenho + '/' + tot + ')</button></div></section>' +
+      '<div class="row center">' + (n ? '<button class="btn big green" id="abrir">✨ Abrir um baú</button>' : '') + '</div></section>' +
       '<section class="card"><h2>Como ganhar baús</h2><ul class="lista">' +
       '<li>📖 Concluir a <b>teoria</b> de um capítulo (1ª vez)</li><li>📝 <b>Simulado</b> com ' + SIM_BONUS + '% ou mais (1º do dia no capítulo) · 💯 com 100% vem outro</li>' +
       '<li>📈 <b>Superar</b> sua melhor nota num simulado</li><li>🏆 Completar a <b>missão de ' + META_MIN + ' min</b> do dia</li></ul>' +
       '<p class="muted">Hoje você ganhou <b>' + hoje + ' de ' + BAU_DIA + '</b> baús possíveis. O limite diário existe para você estudar com calma e depois descansar. 😊</p></section>' +
       '<section class="card"><h2>O que vem no baú (chances)</h2><ul class="lista">' +
-      '<li>📜 <b>Sempre:</b> 1 Cartão de Curiosidade novo ("Você sabia?")</li>' +
-      '<li>🟦 <b>Comum · 60%:</b> 3 a 5 💎</li><li>🟪 <b>Raro · 32%:</b> 1 item novo da Galeria (até 15 💎)</li><li>🟨 <b>Épico · 8%:</b> 1 item novo mais especial (20 💎 ou mais)</li></ul>' +
-      '<p class="muted">🛡️ <b>Garantia:</b> a cada 5 baús você recebe pelo menos 1 item novo (faltam no máximo <b>' + Math.max(1, 5 - (S.pity || 0)) + '</b>). Itens e cartas que você já tem viram 💎. Nada é perdido e nunca custa dinheiro de verdade.</p></section>';
-    $('#voltar').onclick = home; $('#alb').onclick = album;
+      '<li>🟦 <b>Comum · 60%:</b> 3 a 5 💎 (e às vezes uma ⚡ Recarga de Ki)</li><li>🟪 <b>Raro · 32%:</b> 1 item novo da Galeria (até 15 💎)</li><li>🟨 <b>Épico · 8%:</b> 1 item novo mais especial (20 💎 ou mais)</li></ul>' +
+      '<p class="muted">🛡️ <b>Garantia:</b> a cada 5 baús você recebe pelo menos 1 item novo (faltam no máximo <b>' + Math.max(1, 5 - (S.pity || 0)) + '</b>). Itens que você já tem viram 💎. Nada é perdido e nunca custa dinheiro de verdade.</p></section>';
+    $('#voltar').onclick = home;
     if ($('#abrir')) $('#abrir').onclick = abrirBau;
   }
 
@@ -311,29 +309,13 @@
       let h = '<section class="card revela" style="text-align:center"><div class="big-emoji">🎉</div><h1>' + nome + '</h1>';
       if (res.item) h += '<p class="gem">Item novo: <b>' + esc(res.item.nome) + '</b></p><div class="pv" style="display:inline-block">' + previewItem(res.item) + '</div><p class="muted">' + esc(res.item.desc) + ' Equipe na Galeria!</p>';
       if (res.cris) h += '<p class="gem">+' + res.cris + ' 💎 Cristais de Ki</p>';
-      if (res.carta) h += '<div class="carta"><span class="emo">' + res.carta.emoji + '</span><div><small>Cartão de Curiosidade · ' + esc(res.carta.disc) + ' · ' + res.carta.ano + 'º ano</small><b>' + esc(res.carta.titulo) + '</b><p>' + esc(res.carta.texto) + '</p></div></div>';
+      if (res.recarga) h += '<p class="gem">⚡ Recarga de Ki! Sua próxima batalha começa com o poder especial pronto.</p>';
       h += '<div class="row center">' + (S.baus > 0 ? '<button class="btn green" id="outro">Abrir outro (' + S.baus + ')</button>' : '') +
-        '<button class="btn alt" id="alb">📒 Álbum</button><button class="btn alt" id="gal">🎁 Galeria</button><button class="btn alt" id="ini">← Início</button></div></section>';
+        '<button class="btn alt" id="gal">🎁 Galeria</button><button class="btn alt" id="ini">← Início</button></div></section>';
       app.innerHTML = h; bip([523, 659, 784], 0.1);
       if ($('#outro')) $('#outro').onclick = abrirBau;
-      $('#alb').onclick = album; $('#gal').onclick = () => galeria(res.item ? res.item.cat : undefined); $('#ini').onclick = home;
+      $('#gal').onclick = () => galeria(res.item ? res.item.cat : undefined); $('#ini').onclick = home;
     }, calmo ? 0 : 1100);
-  }
-
-  function album() {
-    pararRelogio(); sess = null; sim = null; topo();
-    S.albF = S.albF || { disc: 'Matemática', ano: 7 }; const F = S.albF;
-    const todas = window.Cartas || [], tenho = S.cartas || {};
-    const chips = (lista, atual, attr) => lista.map((x) => '<button class="tab' + (String(x[0]) === String(atual) ? ' on' : '') + '" data-' + attr + '="' + x[0] + '">' + x[1] + '</button>').join('');
-    const vis = todas.filter((c) => c.disc === F.disc && c.ano === F.ano);
-    const cards = vis.map((c) => tenho[c.id]
-      ? '<div class="item meu"><div class="pv emo-g">' + c.emoji + '</div><b>' + esc(c.titulo) + '</b><small>' + esc(c.texto) + '</small></div>'
-      : '<div class="item"><div class="pv emo-g">🔒</div><b>???</b><small>Carta escondida. Ela pode sair num Baú do Ki!</small></div>').join('');
-    app.innerHTML = '<button class="link" id="voltar">← Baú</button><h1>📒 Álbum de Curiosidades</h1><p class="muted">Você tem <b>' + Object.keys(tenho).length + '</b> de ' + todas.length + ' cartas.</p>' +
-      '<div class="tabs">' + chips(DISCS.map((d) => [d[0], d[1] + ' ' + d[0]]), F.disc, 'd') + '</div><div class="tabs">' + chips(ANOS.map((a) => [a, a + 'º ano']), F.ano, 'a') + '</div><div class="itens">' + cards + '</div>';
-    $('#voltar').onclick = () => bau();
-    app.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { S.albF.disc = b.dataset.d; salvar(); album(); }; });
-    app.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { S.albF.ano = +b.dataset.a; salvar(); album(); }; });
   }
 
   function campeonatos() {
@@ -361,22 +343,27 @@
   }
 
   /* ---------- Capítulo: 3 etapas (Teoria → Batalha → Simulado) ---------- */
-  function capitulo(c) {
+  const podeBatalha = (c) => { const r = capRec(c.id); return !!(r.teoria || r.ans > 0 || r.simN > 0); };
+  const podeSimulado = (c) => { const r = capRec(c.id); return !!(r.rounds >= 1 || r.ans >= 5 || r.simN > 0); };
+  function capitulo(c, aviso) {
     pararRelogio(); sess = null; topo();
     const r = capRec(c.id), pct = r.ans ? Math.round(r.ok / r.ans * 100) : 0;
     const n = (c.teoria && c.teoria.length) || 1;
     app.innerHTML = '<button class="link" id="voltar">← Capítulos</button><h1>' + c.emoji + ' ' + esc(c.titulo) + '</h1>' +
       '<p class="muted">' + esc(c.disciplina || '') + ' · ' + (c.ano || '') + 'º ano · ' + esc(c.tema) + ' · ' + esc(c.livro) + '</p>' +
-      (S.golpe ? '<div class="banner">⚡ Recarga de Ki guardada! Sua próxima batalha começa com o poder especial pronto.</div>' : '') +
+      (aviso ? '<div class="banner">' + aviso + '</div>' : '') + (S.golpe ? '<div class="banner">⚡ Recarga de Ki guardada! Sua próxima batalha começa com o poder especial pronto.</div>' : '') +
       '<div class="etapas">' +
-      '<button class="etapa' + (r.teoria ? ' feita' : '') + '" id="e1"><span class="num">1</span><span class="meta"><b>📖 Aprender a teoria</b><small>' + n + ' telas curtas com exemplos passo a passo' + (r.teoria ? ' · ✅ feita' : '') + '</small></span></button>' +
-      '<button class="etapa" id="e2"><span class="num">2</span><span class="meta"><b>⚔️ Treinar em batalha</b><small>' + META_MIN + ' min de exercícios gamificados' + (r.ans ? ' · acerto de primeira ' + pct + '%' : '') + '</small></span></button>' +
-      '<button class="etapa" id="e3"><span class="num">3</span><span class="meta"><b>📝 Simulado de prova</b><small>' + SIM_N + ' questões, sem jogo e sem dicas, como em sala' + (r.simN ? ' · melhor nota ' + r.simBest + '%' : '') + '</small></span></button>' +
-      '</div><p class="muted" style="margin-top:14px">Ordem sugerida: 1 → 2 → 3. Tirou <b>' + SIM_BONUS + '% ou mais</b> no simulado? Ganha uma <b>Recarga de Ki ⚡</b> e <b>💎 Cristais de Ki</b> para a Galeria.</p>';
+      etapaBtn('e1', 1, '📖 Aprender a teoria', n + ' telas curtas com exemplos passo a passo' + (r.teoria ? ' · ✅ feita' : ''), !!r.teoria, true, !r.teoria) +
+      etapaBtn('e2', 2, '⚔️ Treinar em batalha', podeBatalha(c) ? META_MIN + ' min de exercícios gamificados' + (r.ans ? ' · acerto de primeira ' + pct + '%' : '') : '🔒 Conclua a teoria para liberar', r.rounds >= 1, podeBatalha(c), podeBatalha(c) && !podeSimulado(c)) +
+      etapaBtn('e3', 3, '📝 Simulado de prova', podeSimulado(c) ? SIM_N + ' questões, sem jogo e sem dicas, como em sala' + (r.simN ? ' · melhor nota ' + r.simBest + '%' : '') : '🔒 Faça ao menos uma rodada de batalha para liberar', !!r.simN, podeSimulado(c), podeSimulado(c)) +
+      '</div><p class="muted" style="margin-top:14px">A ordem é <b>1 → 2 → 3</b>: cada etapa libera a próxima. Tirou <b>' + SIM_BONUS + '% ou mais</b> no simulado? Ganha uma <b>Recarga de Ki ⚡</b>, <b>💎 Cristais de Ki</b> e um <b>Baú do Ki</b>.</p>';
     $('#voltar').onclick = campeonatos;
     $('#e1').onclick = () => teoria(c, 0);
     $('#e2').onclick = () => iniciar(c);
     $('#e3').onclick = () => simulado(c);
+  }
+  function etapaBtn(id, num, titulo, sub, feita, livre, agora) {
+    return '<button class="etapa' + (feita ? ' feita' : '') + (!livre ? ' trava' : '') + (livre && agora ? ' agora' : '') + '" id="' + id + '"' + (!livre ? ' aria-disabled="true"' : '') + '><span class="num">' + (livre ? num : '🔒') + '</span><span class="meta"><b>' + titulo + '</b><small>' + sub + '</small></span></button>';
   }
 
   /* Relógio de estudo para teoria e simulado: conta para a missão de 30 min, pausa se a criança sair ou ficar parada */
@@ -433,16 +420,24 @@
     }
   }
 
+  /* "Você sabia?": faz parte da teoria (conteúdo para aprender), não é prêmio nem coleção */
+  function curiosidade(c) {
+    const lista = (window.Cartas || []).filter((x) => x.disc === (c.disciplina || 'Matemática') && x.ano === c.ano);
+    if (!lista.length) return '';
+    let h = 0; for (let i = 0; i < c.id.length; i++) h = (h * 31 + c.id.charCodeAt(i)) >>> 0;
+    const x = lista[h % lista.length];
+    return '<div class="carta" style="text-align:left"><span class="emo">' + x.emoji + '</span><div><small>💡 Você sabia?</small><b>' + esc(x.titulo) + '</b><p>' + esc(x.texto) + '</p></div></div>';
+  }
   function concluirTeoria(c) {
     pararRelogio();
     const r = capRec(c.id), primeira = !r.teoria, xp = primeira ? 15 : 0, antes = nivelIdx(S.xp), ganhouBau = primeira && ganharBau();
     r.teoria = true; S.xp += xp; salvar(); topo(nivelIdx(S.xp) > antes);
     app.innerHTML = '<section class="card" style="text-align:center"><div class="big-emoji">📖</div><h1>Teoria concluída!</h1>' +
       (xp ? '<p style="font-size:1.2rem">+' + xp + ' XP de bônus por estudar a teoria ⚡</p>' : '<p>Revisão feita. Quem revisa, lembra!</p>') + (ganhouBau ? '<p class="gem">🎁 +1 Baú do Ki por estudar a teoria!</p>' : '') +
-      '<p>Agora é hora de praticar. O que prefere?</p><div class="row center">' +
-      '<button class="btn big green" id="b1">⚔️ Treinar em batalha</button><button class="btn alt" id="b2">📝 Ir direto ao simulado</button><button class="btn alt" id="b3">← Capítulo</button></div></section>';
+      curiosidade(c) +
+      '<p>Agora é hora de praticar na batalha. O simulado abre depois da primeira rodada.</p><div class="row center">' +
+      '<button class="btn big green" id="b1">⚔️ Treinar em batalha</button><button class="btn alt" id="b3">← Capítulo</button></div></section>';
     $('#b1').onclick = () => iniciar(c);
-    $('#b2').onclick = () => simulado(c);
     $('#b3').onclick = () => capitulo(c);
   }
 
@@ -461,6 +456,8 @@
   }
 
   function simulado(c) {
+    if (!podeBatalha(c)) { capitulo(c, '📖 Primeiro a teoria: ela libera a batalha.'); return; }
+    if (!podeSimulado(c)) { capitulo(c, '⚔️ Faça ao menos uma rodada de batalha: ela libera o simulado.'); return; }
     sim = { cap: c, qs: montarSimulado(c, SIM_N), secs: 0 };
     estudoRelogio(() => { sim.secs++; const e = $('#sclock'); if (e) e.textContent = '⏱ ' + mmss(sim.secs); });
     topo(); window.scrollTo(0, 0);
@@ -531,6 +528,7 @@
   const novoInimigo = (r) => ({ def: P.INIMIGOS[(r - 1) % P.INIMIGOS.length], hp: 100 });
 
   function iniciar(c) {
+    if (!podeBatalha(c)) { capitulo(c, '📖 Primeiro a teoria: ela libera a batalha.'); return; }
     sess = { cap: c, left: META_MIN * 60, paused: false, onBreak: false, timeUp: false, round: 1, rDots: [], rOk: 0, rXp: 0,
       sOk: 0, sAns: 0, sXp: 0, secs: 0, combo: 0, ki: S.golpe ? 100 : 0, aviso: S.golpe ? '⚡ Recarga de Ki! Seu primeiro acerto vira poder especial.' : '', enemy: novoInimigo(1), enemyDown: false, seen: new Set(), q: null, tries: 0,
       locked: false, lastGen: -1, nivel0: nivelIdx(S.xp) };
@@ -991,7 +989,7 @@
       '<button class="link" id="voltar">← Início</button><h1>Área dos pais</h1>' +
       '<div class="tabs">' + chips + '</div>' +
       '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">' + esc(nome) + '</h2>' +
-      '<p class="muted" style="margin:2px 0 0">' + esc(NIVEIS[i].nome) + ' · ' + st.xp + ' XP · 💎 ' + (st.cristais || 0) + ' · 🎁 ' + (st.baus || 0) + ' · 📒 ' + Object.keys(st.cartas || {}).length + '/' + (window.Cartas || []).length + ' cartas</p></div>' +
+      '<p class="muted" style="margin:2px 0 0">' + esc(NIVEIS[i].nome) + ' · ' + st.xp + ' XP · 💎 ' + (st.cristais || 0) + ' · 🎁 ' + (st.baus || 0) + '</p></div>' +
       '<div class="row"><label class="muted">Ano escolar: <select id="anoesc" aria-label="Ano escolar">' + ANOS.map((a) => '<option value="' + a + '"' + (a === ano ? ' selected' : '') + '>' + a + 'º ano</option>').join('') + '</select></label>' +
       (id !== INDEX.atual ? '<button class="btn alt" id="abrirp">Abrir este perfil</button>' : '') + '</div></div></section>' +
       '<section class="card"><h2>Indicadores (KPIs) · ' + ano + 'º ano</h2><div class="kpis">' + kpis + '</div></section>' +

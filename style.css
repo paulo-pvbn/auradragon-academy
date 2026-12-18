@@ -378,3 +378,9 @@ body.emprova .link{color:#333}
 body.calm .hfx,body.calm .fxc,body.calm .hv::before,body.calm .bg3d .luz,body.calm .bg3d .aur,body.calm .chao,body.calm .speed,body.calm .foco,body.calm .kiai,body.calm .flash{display:none;animation:none}
 body.calm .cam,body.calm .hv{animation:none !important;transform:none !important}
 @media (prefers-reduced-motion:reduce){.hfx,.fxc,.hv::before,.bg3d .luz,.speed,.foco,.kiai,.flash{display:none}.cam,.hv,.chao,.bg3d .aur{animation:none !important}}
+
+/* Etapas em sequência: cada uma libera a próxima */
+.etapa.trava{opacity:.55;cursor:not-allowed;border-style:dashed}
+.etapa.trava:hover{border-color:#2a3f78}
+.etapa.agora{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.25)}
+.etapa .num{min-width:2rem;text-align:center}
