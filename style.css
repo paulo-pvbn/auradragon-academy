@@ -291,3 +291,18 @@ body.calm .bau-box,body.calm .bau-box.tem,body.calm .bau-box.abrindo{animation:n
 /* Perfis */
 .perfis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 .pf{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.08)}
+
+/* Dashboard dos pais */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:1.2rem}.kpi b{font-size:1.6rem;line-height:1.1}.kpi em{font-style:normal;font-size:.82rem;opacity:.85}.kpi small{font-size:.72rem;opacity:.65}
+.kpi.ok{border-color:#3ddc84}.kpi.ok b{color:#6dffb0}.kpi.bad{border-color:#ff6b6b}.kpi.bad b{color:#ff9a9a}
+.alertas{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.alertas li{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);border-left:4px solid #8aa0c8}
+.alertas li.bad{border-left-color:#ff6b6b}.alertas li.ok{border-left-color:#3ddc84}
+.bars i.meta{background:linear-gradient(180deg,#6dffb0,#2fbf71)}
+.bd{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;background:#3a4668}
+.bd.ok{background:#1f7a4a}.bd.bad{background:#a33a3a}.bd.warn{background:#8a6a1c}.bd.mut{background:#3a4668;opacity:.8}
+.tw{overflow-x:auto}.tw table{min-width:520px}
+select{background:#16204a;color:inherit;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:4px 8px}

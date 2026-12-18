@@ -49,10 +49,10 @@
   const poderEq = () => eqItem('poder', 'poder-padrao');
   const tem = (id) => !!L.item(id) && (L.item(id).custo === 0 || S.inv.indexOf(id) >= 0);
 
-  function diasSeguidos() {
-    let n = 0; const d = new Date();
+  function diasSeguidos(st) {
+    st = st || S; let n = 0; const d = new Date();
     for (let i = 0; i < 400; i++) {
-      const r = S.daily[dia(d)];
+      const r = st.daily[dia(d)];
       if (r && r.sec >= 600) n++; else if (i > 0) break;
       d.setDate(d.getDate() - 1);
     }
@@ -850,7 +850,7 @@
     try { localStorage.removeItem(chaveDe(id)); } catch (e) { /* ignora */ }
     INDEX.ids = INDEX.ids.filter((x) => x !== id);
     if (INDEX.atual === id) { INDEX.atual = INDEX.ids[0]; KEY = chaveDe(INDEX.atual); S = carregar(); aplicarCalmo(); }
-    salvarIdx(); paisConteudo();
+    salvarIdx(); paiVer = null; paisConteudo();
   }
   const pinValido = (v) => /^\d{4,6}$/.test(v);
   function definirPin(volta) {
@@ -887,47 +887,125 @@
     $('#pok').onclick = ok; $('#pin').onkeydown = (e) => { if (e.key === 'Enter') ok(); };
     $('#pin').focus();
   }
-  const pais = () => pedirPin(paisConteudo);
+  const pais = () => pedirPin(() => paisConteudo(INDEX.atual));
 
-  function paisConteudo() {
+  /* ---------- Área dos pais: gestão por criança (dashboard e indicadores) ---------- */
+  function estadoDe(id) {
+    if (id === INDEX.atual) return S;
+    try { const o = JSON.parse(localStorage.getItem(chaveDe(id))); if (o) return Object.assign(padrao(), o); } catch (e) { /* vazio */ }
+    return padrao();
+  }
+  function gravarEstado(id, st) {
+    if (id === INDEX.atual) { S = st; salvar(); return; }
+    try { localStorage.setItem(chaveDe(id), JSON.stringify(st)); } catch (e) { /* ignora */ }
+  }
+  let paiVer = null, paiTodos = false;
+
+  function paisConteudo(idVer) {
     topo();
-    const hoje = dayRec();
-    let barras = '';
-    const d = new Date(); d.setDate(d.getDate() - 6);
+    if (idVer) paiVer = idVer;
+    if (!paiVer || INDEX.ids.indexOf(paiVer) < 0) paiVer = INDEX.atual;
+    const id = paiVer, st = estadoDe(id), nome = (st.hero && st.hero.nome) || 'Novo guerreiro';
+    const ano = (st.filtro && st.filtro.ano) || 7;
+    const rec = (c) => (st.caps && st.caps[c.id]) || {};
+    const pct = (ok, n) => (n ? Math.round(ok / n * 100) : null);
+    const fp = (v) => (v === null ? '—' : v + '%');
+
+    // série de 14 dias
+    const d0 = new Date(); d0.setDate(d0.getDate() - 13);
     const dias = [];
-    for (let i = 0; i < 7; i++) { dias.push({ k: dia(d), lab: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') }); d.setDate(d.getDate() + 1); }
-    const maxSec = Math.max(META_MIN * 60, ...dias.map((x) => (S.daily[x.k] || { sec: 0 }).sec));
-    dias.forEach((x) => {
-      const sec = (S.daily[x.k] || { sec: 0 }).sec;
-      barras += '<div><i style="height:' + Math.round(sec / maxSec * 90) + 'px" title="' + Math.round(sec / 60) + ' min"></i>' + esc(x.lab) + '<br>' + Math.round(sec / 60) + '′</div>';
+    for (let i = 0; i < 14; i++) { const r = st.daily[dia(d0)] || { sec: 0, ok: 0, ans: 0 }; dias.push({ lab: d0.toLocaleDateString('pt-BR', { day: '2-digit' }), sec: r.sec, ok: r.ok, ans: r.ans }); d0.setDate(d0.getDate() + 1); }
+    const ult7 = dias.slice(7), sec7 = ult7.reduce((t, x) => t + x.sec, 0), sec14 = dias.reduce((t, x) => t + x.sec, 0);
+    const meta7 = ult7.filter((x) => x.sec >= META_MIN * 60).length, estudo7 = ult7.filter((x) => x.sec >= 600).length;
+    const ok7 = ult7.reduce((t, x) => t + x.ok, 0), ans7 = ult7.reduce((t, x) => t + x.ans, 0);
+    const hojeRec = st.daily[dia()] || { sec: 0 };
+    let semEstudo = 0; { const d = new Date(); for (let i = 0; i < 60; i++) { const r = st.daily[dia(d)]; if (r && r.sec > 0) break; semEstudo++; d.setDate(d.getDate() - 1); } }
+    const maxSec = Math.max(META_MIN * 60, ...dias.map((x) => x.sec));
+    const barras = dias.map((x) => '<div><i class="' + (x.sec >= META_MIN * 60 ? 'meta' : '') + '" style="height:' + Math.round(x.sec / maxSec * 90) + 'px" title="' + Math.round(x.sec / 60) + ' min"></i>' + x.lab + '<br>' + Math.round(x.sec / 60) + '′</div>').join('');
+
+    // capítulos
+    const todos = CAPS.filter((c) => paiTodos || c.ano === ano);
+    const info = todos.map((c) => {
+      const r = rec(c), ans = r.ans || 0, p1 = pct(r.ok || 0, ans), sb = r.simN ? r.simBest : null;
+      let status = 'Em andamento', cls = 'warn';
+      if (!r.teoria && !ans && !r.simN) { status = 'Não iniciado'; cls = 'mut'; }
+      else if ((ans >= 5 && p1 < 75) || (r.simN && sb < SIM_BONUS)) { status = 'Atenção'; cls = 'bad'; }
+      else if (r.teoria && ans >= 10 && p1 >= 85 && sb !== null && sb >= SIM_BONUS) { status = 'Dominado'; cls = 'ok'; }
+      return { c, r, ans, p1, sb, status, cls };
     });
-    const linhas = CAPS.map((c) => {
-      const r = capRec(c.id);
-      return '<tr><td>' + c.emoji + ' ' + esc(c.titulo) + ' <small class="muted">(' + esc((c.disciplina || '').slice(0, 4)) + '. ' + (c.ano || '') + 'º)</small>' + '</td><td>' + r.ans + '</td><td>' + (r.ans ? Math.round(r.ok / r.ans * 100) + '%' : '—') + '</td><td>' + r.rounds + '</td><td>' + (r.simN ? r.simBest + '% (' + r.simN + 'x)' : '—') + '</td></tr>';
+    const doAno = info.filter((x) => x.c.ano === ano);
+    const teoriaOk = doAno.filter((x) => x.r.teoria).length, dominados = doAno.filter((x) => x.status === 'Dominado').length;
+    const ansT = doAno.reduce((t, x) => t + x.ans, 0), okT = doAno.reduce((t, x) => t + (x.r.ok || 0), 0);
+    const sims = doAno.filter((x) => x.r.simN), notaMedia = sims.length ? Math.round(sims.reduce((t, x) => t + (x.r.simUlt || 0), 0) / sims.length) / 10 : null;
+    const simTot = doAno.reduce((t, x) => t + (x.r.simN || 0), 0);
+    const i = nivelIdx(st.xp);
+
+    const kpi = (ico, val, rot, sub, cls) => '<div class="kpi ' + (cls || '') + '"><span>' + ico + '</span><b>' + val + '</b><em>' + rot + '</em>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+    const kpis =
+      kpi('⏱', Math.round(hojeRec.sec / 60) + ' min', 'Hoje', 'meta ' + META_MIN + ' min', hojeRec.sec >= META_MIN * 60 ? 'ok' : '') +
+      kpi('📅', Math.round(sec7 / 60 / 7) + ' min', 'Média/dia (7 dias)', Math.round(sec7 / 60) + ' min no total') +
+      kpi('✅', meta7 + '/7', 'Dias com meta cumprida', estudo7 + ' dias com 10+ min', meta7 >= 4 ? 'ok' : meta7 >= 2 ? '' : 'bad') +
+      kpi('🔥', diasSeguidos(st), 'Sequência (dias)', semEstudo >= 60 ? 'ainda sem registro' : semEstudo > 0 ? 'sem estudar há ' + semEstudo + ' dia(s)' : 'estudou hoje', semEstudo >= 3 ? 'bad' : '') +
+      kpi('🎯', fp(pct(okT, ansT)), 'Acerto de 1ª tentativa', ans7 ? fp(pct(ok7, ans7)) + ' nos últimos 7 dias' : ansT + ' questões', pct(okT, ansT) !== null && pct(okT, ansT) < 75 ? 'bad' : pct(okT, ansT) >= 85 ? 'ok' : '') +
+      kpi('📝', notaMedia === null ? '—' : String(notaMedia).replace('.', ','), 'Nota média simulados', simTot + ' simulado(s)', notaMedia !== null && notaMedia < 7 ? 'bad' : notaMedia >= 8.5 ? 'ok' : '') +
+      kpi('📖', teoriaOk + '/' + doAno.length, 'Teorias concluídas', 'capítulos do ' + ano + 'º ano') +
+      kpi('🏁', dominados + '/' + doAno.length, 'Capítulos dominados', 'acerto 85%+ e simulado 70%+', dominados === doAno.length && doAno.length ? 'ok' : '');
+
+    // por disciplina
+    const porDisc = DISCS.map((d) => {
+      const xs = doAno.filter((x) => x.c.disciplina === d[0]);
+      if (!xs.length) return '<tr><td>' + d[1] + ' ' + d[0] + '</td><td colspan="4" class="muted">sem capítulos</td></tr>';
+      const a = xs.reduce((t, x) => t + x.ans, 0), o = xs.reduce((t, x) => t + (x.r.ok || 0), 0), sm = xs.filter((x) => x.sb !== null);
+      return '<tr><td>' + d[1] + ' ' + d[0] + '</td><td>' + xs.filter((x) => x.r.teoria).length + '/' + xs.length + '</td><td>' + fp(pct(o, a)) + '</td><td>' + (sm.length ? Math.round(sm.reduce((t, x) => t + x.sb, 0) / sm.length) + '%' : '—') + '</td><td>' + xs.filter((x) => x.status === 'Dominado').length + '/' + xs.length + '</td></tr>';
     }).join('');
+
+    // pontos de atenção e sugestões
+    const av = [];
+    if (semEstudo >= 60) av.push(['mut', '🌱 ' + esc(nome) + ' ainda não começou a estudar por aqui.']);
+    else if (semEstudo >= 3) av.push(['bad', '⚠️ ' + esc(nome) + ' está há ' + semEstudo + ' dias sem estudar.']);
+    if (hojeRec.sec < META_MIN * 60 && semEstudo === 0) av.push(['mut', '⏱ Hoje: ' + Math.round(hojeRec.sec / 60) + ' de ' + META_MIN + ' min.']);
+    doAno.filter((x) => x.status === 'Atenção').forEach((x) => av.push(['bad', '📉 ' + esc(x.c.titulo) + ': ' + (x.ans >= 5 && x.p1 < 75 ? 'acerto de 1ª ' + x.p1 + '%' : 'simulado ' + x.sb + '%') + '. Rever a teoria e repetir.']));
+    const nao = doAno.filter((x) => x.status === 'Não iniciado');
+    if (nao.length) av.push(['mut', '➡️ Próxima lição sugerida: <b>' + esc(nao[0].c.titulo) + '</b> (' + esc(nao[0].c.disciplina) + ')' + (nao.length > 1 ? ' · ainda faltam ' + nao.length + ' não iniciadas' : '') + '.']);
+    if (doAno.length && dominados === doAno.length) av.push(['ok', '🏆 Todos os capítulos do ano estão dominados!']);
+    if (!av.length) av.push(['ok', '👍 Sem alertas no momento.']);
+
+    const linhas = info.map((x) => '<tr><td>' + x.c.emoji + ' ' + esc(x.c.titulo) + ' <small class="muted">' + esc(x.c.disciplina.slice(0, 4)) + '. ' + x.c.ano + 'º</small></td><td>' + (x.r.teoria ? '✔' : '—') + '</td><td>' + x.ans + '</td><td>' + fp(x.p1) + '</td><td>' + (x.sb === null ? '—' : x.sb + '% <small class="muted">(' + x.r.simN + 'x)</small>') + '</td><td><span class="bd ' + x.cls + '">' + x.status + '</span></td></tr>').join('');
+
+    const chips = INDEX.ids.map((pid) => '<button class="tab' + (pid === id ? ' on' : '') + '" data-ver="' + pid + '">👤 ' + esc(nomeDoPerfil(pid)) + '</button>').join('');
     app.innerHTML =
       '<button class="link" id="voltar">← Início</button><h1>Área dos pais</h1>' +
-      '<div class="card"><h2>Hoje</h2><p>' + Math.round(hoje.sec / 60) + ' min de treino · ' + hoje.ok + ' acertos de primeira em ' + hoje.ans + ' questões.</p>' +
-      '<h2>Últimos 7 dias (minutos)</h2><div class="bars">' + barras + '</div>' +
-      '<p class="muted">Um dia vale para a sequência 🔥 com 10 min ou mais.</p></div>' +
-      '<div class="card"><h2>Por capítulo</h2><table><tr><th>Capítulo</th><th>Questões</th><th>Acerto 1ª</th><th>Rodadas</th><th>Simulado (melhor)</th></tr>' + linhas + '</table>' +
-      '<p class="muted">Capítulos com acerto abaixo de 75% merecem mais uma rodada.</p></div>' +
-      '<div class="card"><h2>Perfis das crianças</h2><p class="muted">Cada criança tem seu guerreiro, XP, galeria e baús. Os dados abaixo são do perfil atual: <b>' + esc(S.hero ? S.hero.nome : 'novo') + '</b>.</p>' +
-      '<div class="row">' + INDEX.ids.map((id) => '<span class="pf">' + (id === INDEX.atual ? '✅ ' : '') + esc(nomeDoPerfil(id)) + (INDEX.ids.length > 1 ? ' <button class="link" data-del="' + id + '" title="Apagar este perfil">🗑</button>' : '') + '</span>').join('') + '</div>' +
-      '<div class="row"><button class="btn alt" id="novop">＋ Novo perfil</button><button class="btn alt" id="mudapin">🔑 Trocar senha</button></div></div>' +
-      '<div class="card"><h2>Dados</h2><p class="muted">O progresso fica só neste aparelho e navegador (nada é enviado para a internet). Para levar para outro aparelho:</p>' +
+      '<div class="tabs">' + chips + '</div>' +
+      '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">' + esc(nome) + '</h2>' +
+      '<p class="muted" style="margin:2px 0 0">' + esc(NIVEIS[i].nome) + ' · ' + st.xp + ' XP · 💎 ' + (st.cristais || 0) + ' · 🎁 ' + (st.baus || 0) + ' · 📒 ' + Object.keys(st.cartas || {}).length + '/' + (window.Cartas || []).length + ' cartas</p></div>' +
+      '<div class="row"><label class="muted">Ano escolar: <select id="anoesc" aria-label="Ano escolar">' + ANOS.map((a) => '<option value="' + a + '"' + (a === ano ? ' selected' : '') + '>' + a + 'º ano</option>').join('') + '</select></label>' +
+      (id !== INDEX.atual ? '<button class="btn alt" id="abrirp">Abrir este perfil</button>' : '') + '</div></div></section>' +
+      '<section class="card"><h2>Indicadores (KPIs) · ' + ano + 'º ano</h2><div class="kpis">' + kpis + '</div></section>' +
+      '<section class="card"><h2>Pontos de atenção e próximos passos</h2><ul class="alertas">' + av.map((a) => '<li class="' + a[0] + '">' + a[1] + '</li>').join('') + '</ul></section>' +
+      '<section class="card"><h2>Tempo de estudo · últimos 14 dias (min)</h2><div class="bars">' + barras + '</div><p class="muted">Barras douradas = meta de ' + META_MIN + ' min cumprida · total em 14 dias: ' + Math.round(sec14 / 60) + ' min. Um dia vale para a sequência 🔥 com 10 min ou mais.</p></section>' +
+      '<section class="card"><h2>Desempenho por disciplina</h2><table><tr><th>Disciplina</th><th>Teorias</th><th>Acerto 1ª</th><th>Simulado (média)</th><th>Dominados</th></tr>' + porDisc + '</table></section>' +
+      '<section class="card"><h2>Por capítulo</h2><label class="muted"><input type="checkbox" id="todosanos"' + (paiTodos ? ' checked' : '') + '> mostrar também outros anos</label>' +
+      '<div class="tw"><table><tr><th>Capítulo</th><th>Teoria</th><th>Questões</th><th>Acerto 1ª</th><th>Simulado (melhor)</th><th>Situação</th></tr>' + (linhas || '<tr><td colspan="6" class="muted">Sem capítulos para este ano.</td></tr>') + '</table></div>' +
+      '<p class="muted">Dominado: teoria feita, 10+ questões com acerto de 1ª ≥ 85% e simulado ≥ ' + SIM_BONUS + '%. Atenção: acerto de 1ª abaixo de 75% (5+ questões) ou simulado abaixo de ' + SIM_BONUS + '%.</p></section>' +
+      '<section class="card"><h2>Perfis e senha</h2><div class="row">' + INDEX.ids.map((pid) => '<span class="pf">' + (pid === INDEX.atual ? '✅ ' : '') + esc(nomeDoPerfil(pid)) + (INDEX.ids.length > 1 ? ' <button class="link" data-del="' + pid + '" title="Apagar este perfil">🗑</button>' : '') + '</span>').join('') + '</div>' +
+      '<div class="row"><button class="btn alt" id="novop">＋ Novo perfil</button><button class="btn alt" id="mudapin">🔑 Trocar senha</button></div></section>' +
+      '<section class="card"><h2>Dados de ' + esc(nome) + '</h2><p class="muted">O progresso fica só neste aparelho e navegador (nada é enviado para a internet). Para levar para outro aparelho:</p>' +
       '<div class="row"><button class="btn alt" id="exp">Gerar código</button><button class="btn alt" id="imp">Importar código</button><button class="btn alt" id="zero">Zerar este perfil</button></div>' +
-      '<textarea id="cod" placeholder="O código aparece aqui. Para importar, cole e toque em Importar código."></textarea></div>';
+      '<textarea id="cod" placeholder="O código aparece aqui. Para importar, cole e toque em Importar código."></textarea></section>';
     $('#voltar').onclick = home;
+    app.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => paisConteudo(b.dataset.ver); });
+    $('#anoesc').onchange = (e) => { const t = estadoDe(id); t.filtro = Object.assign({ disc: 'Matemática' }, t.filtro, { ano: +e.target.value }); gravarEstado(id, t); paisConteudo(); };
+    $('#todosanos').onchange = (e) => { paiTodos = e.target.checked; paisConteudo(); };
+    if ($('#abrirp')) $('#abrirp').onclick = () => trocarPerfil(id);
     $('#novop').onclick = novoPerfil;
-    $('#mudapin').onclick = () => definirPin(paisConteudo);
+    $('#mudapin').onclick = () => definirPin(() => paisConteudo());
     app.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => apagarPerfil(b.dataset.del); });
-    $('#exp').onclick = () => { $('#cod').value = JSON.stringify(S); };
+    $('#exp').onclick = () => { $('#cod').value = JSON.stringify(estadoDe(id)); };
     $('#imp').onclick = () => {
-      try { const o = JSON.parse($('#cod').value); if (typeof o.xp !== 'number') throw 0; S = Object.assign(padrao(), o); salvar(); aplicarCalmo(); paisConteudo(); alert('Progresso importado!'); }
+      try { const o = JSON.parse($('#cod').value); if (typeof o.xp !== 'number') throw 0; gravarEstado(id, Object.assign(padrao(), o)); aplicarCalmo(); paisConteudo(); alert('Progresso importado!'); }
       catch (e) { alert('Código inválido.'); }
     };
-    $('#zero').onclick = () => { if (confirm('Apagar todo o progresso de ' + (S.hero ? S.hero.nome : 'este perfil') + '?')) { S = padrao(); salvar(); aplicarCalmo(); home(); } };
+    $('#zero').onclick = () => { if (confirm('Apagar todo o progresso de ' + nome + '?')) { gravarEstado(id, padrao()); aplicarCalmo(); paisConteudo(); } };
   }
 
   aplicarCalmo();

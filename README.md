@@ -52,3 +52,7 @@ Capítulos de Ciências podem ter só `questoes` (mínimo 10, para o simulado). 
 Cada criança tem um perfil (guerreiro, XP, galeria, baús). Trocar de perfil é livre (botões no topo da tela inicial).
 **Criar perfil, Área dos pais, trocar senha e apagar perfil** pedem a senha dos pais (4 a 6 números, criada na primeira vez).
 É uma trava simples, só para a criança não mexer; os dados ficam neste navegador. Esqueceu a senha? Apague o item `arena-ki-perfis` nos dados do site.
+
+## Área dos pais (gestão por criança)
+
+Abas por criança, ano escolar editável (5º/7º), 8 KPIs (tempo hoje, média/dia, dias com meta, sequência, acerto de 1ª tentativa, nota média dos simulados, teorias concluídas, capítulos dominados), pontos de atenção com próxima lição sugerida, gráfico de 14 dias, desempenho por disciplina e tabela por capítulo com situação (Dominado / Em andamento / Atenção / Não iniciado).
