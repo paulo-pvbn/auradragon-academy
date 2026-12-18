@@ -4,6 +4,7 @@
   const CAPS = window.CAPITULOS || [];
   const NIVEIS = P.NIVEIS, nivelIdx = P.nivelIdx;
   const KEY = 'arena-ki-v1';
+  const DISCS = [['Matemática', '🔢'], ['Ciências', '🔬']], ANOS = [5, 7];
   const META_MIN = 30, ROUND = 5, IDLE_S = 120, SIM_N = 10, SIM_BONUS = 70;
   const GOL = ['GOOOL! ⚽', 'Golaço! 🎯', 'Na rede! 🥅', 'Que chute! 🔥', 'Poder subindo! ⚡'];
 
@@ -81,21 +82,44 @@
 
   function criarHeroi() {
     topo();
-    let cor = 'azul';
+    let cor = 'azul', ano = (S.filtro && S.filtro.ano) || 7;
     app.innerHTML =
       '<section class="card" style="text-align:center"><h1>Crie seu guerreiro!</h1><p class="muted">Ele vai lutar com a matemática e ganhar formas cada vez mais poderosas.</p>' +
       '<div class="prev" id="prev"></div>' +
       '<p><input id="nome" class="txt" maxlength="14" placeholder="Nome do guerreiro" aria-label="Nome do guerreiro"></p>' +
       '<p class="muted">Cor da camisa:</p><div class="row center" id="sws">' +
       Object.keys(P.CORES).map((c) => '<button class="sw" data-c="' + c + '" style="background:' + P.CORES[c] + '" aria-label="' + c + '"></button>').join('') +
-      '</div><p><button class="btn big green" id="ok">⚡ Começar aventura</button></p></section>';
+      '</div><p class="muted">Qual é o seu ano?</p><div class="tabs" style="justify-content:center" id="anos">' + ANOS.map((a) => '<button class="tab' + (a === ano ? ' on' : '') + '" data-ano="' + a + '">' + a + 'º ano</button>').join('') + '</div><p><button class="btn big green" id="ok">⚡ Começar aventura</button></p></section>';
     const prev = () => { $('#prev').innerHTML = P.heroSVG(1, cor, 170, 'c2'); app.querySelectorAll('.sw').forEach((b) => b.classList.toggle('on', b.dataset.c === cor)); };
     app.querySelectorAll('.sw').forEach((b) => { b.onclick = () => { cor = b.dataset.c; prev(); }; });
+    app.querySelectorAll('[data-ano]').forEach((b) => { b.onclick = () => { ano = +b.dataset.ano; app.querySelectorAll('[data-ano]').forEach((x) => x.classList.toggle('on', x === b)); }; });
     prev();
     $('#ok').onclick = () => {
+      S.filtro = Object.assign({ disc: 'Matemática' }, S.filtro || {}, { ano: ano });
       S.hero = { nome: ($('#nome').value.trim() || 'Guerreiro').slice(0, 14), cor: cor };
       salvar(); home();
     };
+  }
+
+  /* Escolha de matéria, ano e lição na tela inicial */
+  function seletorHome() {
+    S.filtro = S.filtro || { disc: 'Matemática', ano: 7 };
+    const F = S.filtro;
+    const chips = (lista, atual, attr) => lista.map((x) => '<button class="tab' + (String(x[0]) === String(atual) ? ' on' : '') + '" data-' + attr + '="' + x[0] + '">' + x[1] + '</button>').join('');
+    const vis = CAPS.filter((c) => c.disciplina === F.disc && c.ano === F.ano);
+    const licoes = vis.length ? vis.map((c) => {
+      const r = capRec(c.id), st = estrelas(c);
+      return '<button class="cap" data-cap="' + c.id + '"><span class="emo">' + c.emoji + '</span><span class="meta"><b>' + esc(c.titulo) + '</b><small>' + esc(c.tema) + '</small></span><span class="stars">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span></button>';
+    }).join('') : '<p class="muted">Ainda não há lições de <b>' + esc(F.disc) + '</b> do <b>' + F.ano + 'º ano</b>. Quando as páginas do livro chegarem, elas aparecem aqui!</p>';
+    return '<div class="tabs">' + chips(ANOS.map((a) => [a, a + 'º ano']), F.ano, 'a') + '</div>' +
+      '<div class="tabs">' + chips(DISCS.map((d) => [d[0], d[1] + ' ' + d[0]]), F.disc, 'd') + '</div>' +
+      '<p class="muted" style="margin:6px 0">Escolha a lição:</p><div class="grid">' + licoes + '</div>';
+  }
+  function bindSeletor(volta) {
+    const F = S.filtro;
+    app.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { F.disc = b.dataset.d; salvar(); volta(); }; });
+    app.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { F.ano = +b.dataset.a; salvar(); volta(); }; });
+    app.querySelectorAll('[data-cap]').forEach((b) => { b.onclick = () => capitulo(CAPS.filter((c) => c.id === b.dataset.cap)[0]); });
   }
 
   function home() {
@@ -105,16 +129,17 @@
     const i = nivelIdx(S.xp), n = NIVEIS[i], prox = NIVEIS[i + 1];
     topo();
     app.innerHTML =
-      '<section class="card homehero"><div class="hv">' + P.heroSVG(i, corHeroi(), 170, 'c2', auraEq()) + '</div>' +
-      '<div><h1 id="nm">' + esc(S.hero.nome) + ' <button class="link" id="ednome" title="Mudar o nome do guerreiro">✏️ mudar nome</button></h1><p><b>' + esc(n.nome) + '</b> · ' + S.xp + ' XP · 🏆 ' + S.vitorias + ' vitórias</p>' +
+      '<section class="card homehero"><button class="link ednome" id="ednome" title="Mudar o nome do guerreiro">✏️ nome</button><div class="hv">' + P.heroSVG(i, corHeroi(), 170, 'c2', auraEq()) + '</div>' +
+      '<div><h1 id="nm">' + esc(S.hero.nome) + '</h1><p><b>' + esc(n.nome) + '</b> · ' + S.xp + ' XP · 🏆 ' + S.vitorias + ' vitórias</p>' +
       (prox ? '<p class="muted">Faltam <b>' + (prox.xp - S.xp) + ' XP</b> para a forma <b>' + esc(prox.nome) + '</b>!</p>' : '<p>Forma máxima alcançada! 🏆</p>') +
-      (S.golpe ? '<p class="golpe">⚡ Recarga de Ki guardada!</p>' : '') + '<button class="btn big" id="go">📚 Estudar</button> <button class="btn alt" id="gal">🎁 Galeria do Ki</button> <button class="btn alt" id="formas">🌟 Formas</button></div></section>' +
+      (S.golpe ? '<p class="golpe">⚡ Recarga de Ki guardada!</p>' : '') + '<button class="btn big" id="gal">🎁 Galeria do Ki</button> <button class="btn alt" id="formas">🌟 Formas</button></div></section>' +
+      '<section class="card escolha"><h2>📚 O que vamos estudar hoje?</h2>' + seletorHome() + '</section>' +
       '<section class="card hero"><div class="ring' + (pct >= 100 ? ' full' : '') + '" style="--p:' + pct + '"><div><b>' + min + '</b><small>de ' + META_MIN + ' min</small></div></div>' +
       '<div><h2>Missão de hoje</h2><p>' + (pct >= 100 ? 'Missão cumprida! 🏆 Você já pode descansar, ou lutar mais uma rodada.' : 'Treine até ' + META_MIN + ' minutos para carregar seu poder.') + '</p></div></section>' +
       '<p class="foot"><button class="link" id="pais">Área dos pais</button> · ' +
       '<button class="link" id="som">Som: ' + (S.settings.sound ? 'ligado' : 'desligado') + '</button> · ' +
       '<button class="link" id="calmo">Modo calmo: ' + (S.settings.calm ? 'ligado' : 'desligado') + '</button></p>';
-    $('#go').onclick = campeonatos;
+    bindSeletor(home);
     $('#formas').onclick = formas;
     $('#gal').onclick = () => galeria();
     $('#ednome').onclick = () => {
@@ -201,7 +226,6 @@
     });
   }
 
-  const DISCS = [['Matemática', '🔢'], ['Ciências', '🔬']], ANOS = [5, 7];
   function campeonatos() {
     pararRelogio(); sim = null; topo();
     S.filtro = S.filtro || { disc: 'Matemática', ano: 7 };

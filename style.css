@@ -268,3 +268,10 @@ body.sheetOn main{padding-bottom:46vh}
 /* Galeria: 3 colunas no computador, 2 no celular (todas as abas têm 6 ou 12 itens) */
 .itens{grid-template-columns:repeat(3,1fr)}
 @media (max-width:600px){.itens{grid-template-columns:repeat(2,1fr);gap:8px}.item{padding:8px}.item small{font-size:.78rem}}
+
+/* nome discreto no canto do cartão */
+.homehero{position:relative}
+.ednome{position:absolute;top:6px;right:8px;font-size:.78rem;color:var(--muted);text-decoration:none;opacity:.75;padding:4px 8px}
+.ednome:hover{opacity:1;text-decoration:underline}
+.escolha .cap{padding:12px}
+.escolha .grid{gap:8px}
