@@ -106,7 +106,7 @@
     topo();
     app.innerHTML =
       '<section class="card homehero"><div class="hv">' + P.heroSVG(i, corHeroi(), 170, 'c2', auraEq()) + '</div>' +
-      '<div><h1>' + esc(S.hero.nome) + '</h1><p><b>' + esc(n.nome) + '</b> · ' + S.xp + ' XP · 🏆 ' + S.vitorias + ' vitórias</p>' +
+      '<div><h1 id="nm">' + esc(S.hero.nome) + ' <button class="link" id="ednome" title="Mudar o nome do guerreiro">✏️ mudar nome</button></h1><p><b>' + esc(n.nome) + '</b> · ' + S.xp + ' XP · 🏆 ' + S.vitorias + ' vitórias</p>' +
       (prox ? '<p class="muted">Faltam <b>' + (prox.xp - S.xp) + ' XP</b> para a forma <b>' + esc(prox.nome) + '</b>!</p>' : '<p>Forma máxima alcançada! 🏆</p>') +
       (S.golpe ? '<p class="golpe">⚡ Recarga de Ki guardada!</p>' : '') + '<button class="btn big" id="go">📚 Estudar</button> <button class="btn alt" id="gal">🎁 Galeria do Ki</button> <button class="btn alt" id="formas">🌟 Formas</button></div></section>' +
       '<section class="card hero"><div class="ring' + (pct >= 100 ? ' full' : '') + '" style="--p:' + pct + '"><div><b>' + min + '</b><small>de ' + META_MIN + ' min</small></div></div>' +
@@ -117,6 +117,12 @@
     $('#go').onclick = campeonatos;
     $('#formas').onclick = formas;
     $('#gal').onclick = () => galeria();
+    $('#ednome').onclick = () => {
+      $('#nm').innerHTML = '<input id="novoNome" class="txt" maxlength="14" aria-label="Nome do guerreiro" value="' + esc(S.hero.nome) + '"> <button class="btn" id="svnome">Salvar</button>';
+      const i = $('#novoNome'); i.focus(); i.select();
+      const ok = () => { S.hero.nome = (i.value.trim() || S.hero.nome).slice(0, 14); salvar(); home(); };
+      $('#svnome').onclick = ok; i.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+    };
     $('#pais').onclick = pais;
     $('#som').onclick = () => { S.settings.sound = !S.settings.sound; salvar(); bip([660, 880], 0.12); home(); };
     $('#calmo').onclick = () => { S.settings.calm = !S.settings.calm; salvar(); aplicarCalmo(); home(); };
