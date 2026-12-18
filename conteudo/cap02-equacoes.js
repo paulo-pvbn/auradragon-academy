@@ -4,6 +4,8 @@ window.CAPITULOS = window.CAPITULOS || [];
 window.CAPITULOS.push({
   id: 'cap02',
   titulo: 'Equações do 1º grau',
+  disciplina: 'Matemática',
+  ano: 7,
   emoji: '⚖️',
   tema: 'A balança do campeonato',
   livro: 'Páginas do livro: (preencher)',

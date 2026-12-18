@@ -1,4 +1,4 @@
-# Aura Dragon Academy — Matemática 7º ano
+# Aura Dragon Academy — Matemática e Ciências (5º e 7º ano)
 
 Site de treino diário (30 min) em formato de batalha: guerreiro com aura, formas, monstros e chute especial. HTML, CSS e JS puros, sem instalação. Funciona no GitHub Pages.
 

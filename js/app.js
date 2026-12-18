@@ -201,18 +201,28 @@
     });
   }
 
+  const DISCS = [['Matemática', '🔢'], ['Ciências', '🔬']], ANOS = [5, 7];
   function campeonatos() {
     pararRelogio(); sim = null; topo();
-    let h = '<button class="link" id="voltar">← Início</button><h1>Escolha o campeonato</h1><p class="muted">Cada campeonato é um capítulo do livro.</p><div class="grid">';
-    if (!CAPS.length) h += '<div class="card">Nenhum capítulo cadastrado ainda.</div>';
-    CAPS.forEach((c, i) => {
-      const r = capRec(c.id), pct = r.ans ? Math.round(r.ok / r.ans * 100) : 0, st = estrelas(c);
+    S.filtro = S.filtro || { disc: 'Matemática', ano: 7 };
+    const F = S.filtro;
+    const chips = (lista, atual, attr) => lista.map((x) => '<button class="tab' + (String(x[0]) === String(atual) ? ' on' : '') + '" data-' + attr + '="' + x[0] + '">' + x[1] + '</button>').join('');
+    let h = '<button class="link" id="voltar">← Início</button><h1>Escolha o campeonato</h1>' +
+      '<div class="tabs">' + chips(DISCS.map((d) => [d[0], d[1] + ' ' + d[0]]), F.disc, 'd') + '</div>' +
+      '<div class="tabs">' + chips(ANOS.map((a) => [a, a + 'º ano']), F.ano, 'a') + '</div>' +
+      '<p class="muted">Cada campeonato é um capítulo do livro.</p><div class="grid">';
+    const vis = CAPS.map((c, i) => [c, i]).filter((x) => x[0].disciplina === F.disc && x[0].ano === F.ano);
+    if (!vis.length) h += '<div class="card">Ainda não há capítulos de <b>' + esc(F.disc) + '</b> do <b>' + F.ano + 'º ano</b>. Quando as páginas do livro chegarem, eles aparecem aqui!</div>';
+    vis.forEach((x) => {
+      const c = x[0], i = x[1], r = capRec(c.id), pct = r.ans ? Math.round(r.ok / r.ans * 100) : 0, st = estrelas(c);
       h += '<button class="cap" data-i="' + i + '"><span class="emo">' + c.emoji + '</span><span class="meta"><b>' + esc(c.titulo) + '</b>' +
         '<small>' + esc(c.tema) + ' · ' + esc(c.livro) + '</small><div class="mini"><i style="width:' + pct + '%"></i></div></span>' +
         '<span class="stars">' + '★'.repeat(st) + '☆'.repeat(3 - st) + '</span></button>';
     });
     app.innerHTML = h + '</div>';
     $('#voltar').onclick = home;
+    app.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { F.disc = b.dataset.d; salvar(); campeonatos(); }; });
+    app.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { F.ano = +b.dataset.a; salvar(); campeonatos(); }; });
     app.querySelectorAll('.cap').forEach((b) => { b.onclick = () => capitulo(CAPS[+b.dataset.i]); });
   }
 
@@ -222,7 +232,7 @@
     const r = capRec(c.id), pct = r.ans ? Math.round(r.ok / r.ans * 100) : 0;
     const n = (c.teoria && c.teoria.length) || 1;
     app.innerHTML = '<button class="link" id="voltar">← Capítulos</button><h1>' + c.emoji + ' ' + esc(c.titulo) + '</h1>' +
-      '<p class="muted">' + esc(c.tema) + ' · ' + esc(c.livro) + '</p>' +
+      '<p class="muted">' + esc(c.disciplina || '') + ' · ' + (c.ano || '') + 'º ano · ' + esc(c.tema) + ' · ' + esc(c.livro) + '</p>' +
       (S.golpe ? '<div class="banner">⚡ Recarga de Ki guardada! Sua próxima batalha começa com o poder especial pronto.</div>' : '') +
       '<div class="etapas">' +
       '<button class="etapa' + (r.teoria ? ' feita' : '') + '" id="e1"><span class="num">1</span><span class="meta"><b>📖 Aprender a teoria</b><small>' + n + ' telas curtas com exemplos passo a passo' + (r.teoria ? ' · ✅ feita' : '') + '</small></span></button>' +
@@ -698,7 +708,7 @@
     });
     const linhas = CAPS.map((c) => {
       const r = capRec(c.id);
-      return '<tr><td>' + c.emoji + ' ' + esc(c.titulo) + '</td><td>' + r.ans + '</td><td>' + (r.ans ? Math.round(r.ok / r.ans * 100) + '%' : '—') + '</td><td>' + r.rounds + '</td><td>' + (r.simN ? r.simBest + '% (' + r.simN + 'x)' : '—') + '</td></tr>';
+      return '<tr><td>' + c.emoji + ' ' + esc(c.titulo) + ' <small class="muted">(' + esc((c.disciplina || '').slice(0, 4)) + '. ' + (c.ano || '') + 'º)</small>' + '</td><td>' + r.ans + '</td><td>' + (r.ans ? Math.round(r.ok / r.ans * 100) + '%' : '—') + '</td><td>' + r.rounds + '</td><td>' + (r.simN ? r.simBest + '% (' + r.simN + 'x)' : '—') + '</td></tr>';
     }).join('');
     app.innerHTML =
       '<button class="link" id="voltar">← Início</button><h1>Área dos pais</h1>' +

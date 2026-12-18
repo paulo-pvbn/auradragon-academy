@@ -264,3 +264,7 @@ body.sheetOn main{padding-bottom:46vh}
 .item .preco{color:var(--gold);font-weight:700}
 .item .btn{margin-top:6px;padding:8px 14px;font-size:.95rem;width:100%}
 .pill+.pill{margin-left:6px}
+
+/* Galeria: 3 colunas no computador, 2 no celular (todas as abas têm 6 ou 12 itens) */
+.itens{grid-template-columns:repeat(3,1fr)}
+@media (max-width:600px){.itens{grid-template-columns:repeat(2,1fr);gap:8px}.item{padding:8px}.item small{font-size:.78rem}}

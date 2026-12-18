@@ -5,6 +5,8 @@ window.CAPITULOS = window.CAPITULOS || [];
 window.CAPITULOS.push({
   id: 'cap01',
   titulo: 'Números inteiros',
+  disciplina: 'Matemática',
+  ano: 7,
   emoji: '🌡️',
   tema: 'Saldo de gols e temperaturas',
   livro: 'Páginas do livro: (preencher)',

@@ -15,12 +15,19 @@
     { id: 'cor-preto', cat: 'cor', nome: 'Camisa Sombra', custo: 15, key: 'preto', cor: '#2b2f3a', num: '#fff', desc: 'O time que ninguém vê chegar.' },
     { id: 'cor-branco', cat: 'cor', nome: 'Camisa Neve', custo: 15, key: 'branco', cor: '#f1f4ff', num: '#0d1530', desc: 'Branca e limpa, de quem joga com calma.' },
     { id: 'cor-ouro', cat: 'cor', nome: 'Camisa de Campeão', custo: 25, key: 'ouro', cor: '#e5b100', num: '#2b1d00', desc: 'Só quem treina todo dia chega até ela.' },
+    { id: 'cor-ciano', cat: 'cor', nome: 'Camisa Piscina', custo: 8, key: 'ciano', cor: '#19c7d6', num: '#012a30', desc: 'Azul-turquesa de dia de verão.' },
+    { id: 'cor-vinho', cat: 'cor', nome: 'Camisa Vinho', custo: 12, key: 'vinho', cor: '#a0203f', num: '#fff', desc: 'Vermelho escuro, de time tradicional.' },
     { id: 'aura-rubi', cat: 'aura', nome: 'Aura Rubi', custo: 12, cor: '#ff3b5c', desc: 'O fogo de quem não desiste.' },
     { id: 'aura-esmeralda', cat: 'aura', nome: 'Aura Esmeralda', custo: 12, cor: '#2de0a0', desc: 'Energia verde e tranquila, boa para a concentração.' },
     { id: 'aura-safira', cat: 'aura', nome: 'Aura Safira', custo: 12, cor: '#4aa8ff', desc: 'Azul brilhante como a água de uma piscina.' },
     { id: 'aura-sakura', cat: 'aura', nome: 'Aura Sakura', custo: 15, cor: '#ff7ad9', desc: 'Pétalas de energia cor-de-rosa.' },
     { id: 'aura-solar', cat: 'aura', nome: 'Aura Solar', custo: 20, cor: '#ffe14d', desc: 'Brilha como o sol do meio-dia.' },
     { id: 'aura-vazio', cat: 'aura', nome: 'Aura do Vazio', custo: 25, cor: '#b07bff', desc: 'Misteriosa. Parece vir de outra dimensão.' },
+    { id: 'aura-gelo', cat: 'aura', nome: 'Aura Gelo', custo: 12, cor: '#9be7ff', desc: 'Fria e calma. Ótima para provas difíceis.' },
+    { id: 'aura-lava', cat: 'aura', nome: 'Aura Lava', custo: 15, cor: '#ff7a1a', desc: 'Quente e borbulhante, direto do vulcão.' },
+    { id: 'aura-neon', cat: 'aura', nome: 'Aura Neon', custo: 15, cor: '#7dff3a', desc: 'Brilha no escuro como um bastão de luz.' },
+    { id: 'aura-noite', cat: 'aura', nome: 'Aura da Noite', custo: 20, cor: '#5b6cff', desc: 'Azul-marinho com cara de céu estrelado.' },
+    { id: 'aura-ouro', cat: 'aura', nome: 'Aura Dourada', custo: 30, cor: '#ffc83d', desc: 'Para quem já virou lenda do estudo.' },
     { id: 'bola-padrao', cat: 'bola', nome: 'Bola Clássica', custo: 0, glow: null, core: '#fff', desc: 'A bola de Ki de todo guerreiro. Já é sua!' },
     { id: 'bola-fogo', cat: 'bola', nome: 'Bola de Fogo', custo: 10, glow: '#ff7a1a', core: '#ffe08a', desc: 'Deixa um rastro quente por onde passa.' },
     { id: 'bola-gelo', cat: 'bola', nome: 'Bola Gelada', custo: 10, glow: '#7fe3ff', core: '#e8fbff', desc: 'Fria como sorvete, rápida como um raio.' },
@@ -31,6 +38,7 @@
     { id: 'poder-cometa', cat: 'poder', nome: 'Cometa Azul', custo: 20, glow: '#38b6ff', trail: '#9be7ff', desc: 'Corta o campo com uma cauda de gelo.' },
     { id: 'poder-furacao', cat: 'poder', nome: 'Furacão Verde', custo: 20, glow: '#2ecc71', trail: '#9bffc0', desc: 'Gira tão rápido que ninguém acompanha.' },
     { id: 'poder-estrela', cat: 'poder', nome: 'Estrela Cadente', custo: 30, glow: '#c07bff', trail: '#e9d3ff', desc: 'Faça um pedido e chute junto.' },
+    { id: 'poder-aurora', cat: 'poder', nome: 'Aurora Boreal', custo: 35, glow: '#2de0a0', trail: '#bfffe6', desc: 'Luzes verdes dançando atrás do chute.' },
     { id: 'poder-sol', cat: 'poder', nome: 'Sol Supremo', custo: 40, glow: '#ffd23d', trail: '#fff3a0', desc: 'O chute mais brilhante da galáxia.' }
   ];
   const mapa = {}; ITENS.forEach((i) => { mapa[i.id] = i; });
